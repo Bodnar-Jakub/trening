@@ -84,7 +84,7 @@ Lista od najnowszych i kalendarz miesiąca. Trening można otworzyć, poprawić,
 - Ćwiczenia użytego w treningu nie usuwamy, tylko ukrywamy.
 
 ### Ustawienia
-Motyw, siłownie (gryf i talerze), procenty rozgrzewki, import z Hevy, kopia zapasowa.
+Motyw, zestaw kolorów (karbon i czerwień oraz pięć innych, każdy jasny i ciemny), siłownie (gryf i talerze), procenty rozgrzewki, import z Hevy, kopia zapasowa.
 
 ## Siłownie
 

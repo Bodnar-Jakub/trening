@@ -7,7 +7,7 @@ import { makeBackup, parseBackup, restoreBackup } from '../lib/backup';
 import { autoMatch, buildImport, guessNew, importKey, parseHevy, type HevyData } from '../lib/hevy';
 import { go } from '../router';
 import { useActive, useData } from '../store';
-import { DEFAULT_PLATES, uid, type Exercise, type Gym, type Muscle } from '../types';
+import { DEFAULT_PLATES, uid, type Color, type Exercise, type Gym, type Muscle } from '../types';
 import { MuscleSelect } from '../ui/ExercisePicker';
 import { Chips, Field, Header, Icon, NumInput, Sheet } from '../ui/kit';
 
@@ -95,6 +95,15 @@ function FileButton({ label, accept, onText }: { label: string; accept: string; 
   );
 }
 
+const colors = (): [Color, string][] => [
+  ['red', L('Carbon & red', 'Karbon i czerwień')],
+  ['navy', L('Navy & yellow', 'Granat i żółty')],
+  ['forest', L('Forest & orange', 'Leśna zieleń i pomarańcz')],
+  ['plum', L('Plum & pink', 'Śliwka i róż')],
+  ['ice', L('Black & ice blue', 'Czerń i lodowy błękit')],
+  ['espresso', L('Espresso & cream', 'Espresso i krem')],
+];
+
 export function SettingsScreen() {
   const d = useData();
   const { settings } = d;
@@ -112,6 +121,14 @@ export function SettingsScreen() {
         <section className="card">
           <h2>{L('Appearance', 'Wygląd')}</h2>
           <Chips label={L('Theme', 'Motyw')} value={settings.theme} onChange={(theme) => patchSettings({ theme })} options={[['dark', L('Dark', 'Ciemny')], ['light', L('Light', 'Jasny')]]} />
+          <div className="swatches" role="group" aria-label={L('Colours', 'Kolory')}>
+            {colors().map(([color, name]) => (
+              <button key={color} className="swatch" data-color={color} aria-pressed={settings.color === color} onClick={() => patchSettings({ color })}>
+                <span className="weave"><i /><em>{settings.color === color && <Icon name="check" size={16} />}</em></span>
+                <span>{name}</span>
+              </button>
+            ))}
+          </div>
         </section>
         <section className="card">
           <h2>{L('Language', 'Język')}</h2>

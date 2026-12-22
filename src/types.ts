@@ -120,9 +120,12 @@ export interface Gym {
   hidden?: boolean;
 }
 
+export type Color = 'red' | 'navy' | 'forest' | 'plum' | 'ice' | 'espresso';
+
 export interface Settings {
   lang: Lang;
   theme: 'dark' | 'light';
+  color: Color;
   warmup: { pct: number; reps: number }[];
   lastGymId?: string;
   lastBackup?: number;
@@ -132,6 +135,7 @@ export const DEFAULT_PLATES = [25, 20, 15, 10, 5, 2.5, 1.25];
 export const DEFAULT_SETTINGS: Settings = {
   lang: 'en',
   theme: 'dark',
+  color: 'red',
   warmup: [
     { pct: 0, reps: 10 },
     { pct: 50, reps: 5 },

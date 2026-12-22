@@ -27,8 +27,9 @@ function App() {
   useEffect(() => { onReady = () => setUpdate(true); if (refreshReady) setUpdate(true); }, []);
   useEffect(() => {
     document.documentElement.dataset.theme = settings.theme;
-    document.querySelector('meta[name=theme-color]')!.setAttribute('content', settings.theme === 'dark' ? '#101114' : '#f4f5f7');
-  }, [settings.theme]);
+    document.documentElement.dataset.color = settings.color;
+    document.querySelector('meta[name=theme-color]')!.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
+  }, [settings.theme, settings.color]);
   useEffect(() => { document.documentElement.lang = settings.lang; }, [settings.lang]);
   const focus = page === 'active' || page === 'plan';
   return (

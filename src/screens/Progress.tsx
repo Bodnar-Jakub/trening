@@ -143,7 +143,7 @@ function ExerciseView({ ex }: { ex: Exercise }) {
   const pts = (g?: string) => exerciseSeries(ex, d.workouts, kind, real(g)).filter((p) => p.t >= from);
   const color = (g: string) => (g === NONE ? 'var(--muted)' : COLORS[d.gyms.findIndex((x) => x.id === g)] ?? 'var(--muted)');
   const all = split && gym === 'all';
-  const series: Series[] = (all ? gymIds : [gym]).map((g) => ({ label: d.gymName(real(g)), color: all ? color(g) : 'var(--s1)', points: pts(g) })).filter((s) => s.points.length);
+  const series: Series[] = (all ? gymIds : [gym]).map((g) => ({ label: d.gymName(real(g)), color: all ? color(g) : 'var(--mark)', points: pts(g) })).filter((s) => s.points.length);
   const best = all ? undefined : bestRecords(ex, d.workouts, real(gym));
   const fmt = (k: Kind | 'total') => (v: number) => (k === 'sec' ? clock(v) : k === 'reps' ? plural(v, 'rep', 'reps', 'powtórzenie', 'powtórzenia', 'powtórzeń') : `${num(v, 1)} kg`);
   const metrics: [Kind | 'total', string][] = [...kinds.map((k): [Kind, string] => [k, k === 'volume' ? L('Best set', 'Najlepsza seria') : KINDS[k].label]), ...(ex.measure === 'weight_reps' ? [['total', L('Volume', 'Objętość')] as ['total', string]] : [])];

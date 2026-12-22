@@ -332,6 +332,11 @@ const tests = {
     await p.getByText(/^120 treningów na tym/).waitFor();
     await p.getByRole('button', { name: 'Jasny' }).click();
     await p.waitForFunction(() => document.documentElement.dataset.theme === 'light');
+    await p.getByRole('button', { name: 'Granat i żółty' }).click();
+    await p.waitForFunction(() => document.documentElement.dataset.color === 'navy');
+    await p.reload();
+    await p.waitForFunction(() => document.documentElement.dataset.color === 'navy' && document.querySelector('meta[name=theme-color]').content === '#f1f4fb');
+    await p.getByRole('button', { name: 'Karbon i czerwień' }).click();
     if (SHOTS) await p.screenshot({ path: `${SHOTS}/jasny.png`, fullPage: true });
     await p.goto(`${URL}#/progress`);
     await p.getByRole('button', { name: 'Poprzedni tydzień' }).click();

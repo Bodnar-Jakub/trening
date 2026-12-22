@@ -6,7 +6,7 @@ import { recordValue, KINDS, type NewRecord } from '../lib/stats';
 import type { Exercise } from '../types';
 import { Icon } from './kit';
 
-const COLORS = ['#ffd257', '#ec4a50', '#f1f2f5', '#c98f1d'];
+const COLORS = ['#ffd257', 'var(--accent)', '#f1f2f5', '#c98f1d'];
 /** Drobinki rozchodzą się wachlarzem; położenie zależy od numeru, więc nie skacze przy odświeżeniu. */
 const SPARKS = Array.from({ length: 26 }, (_, i) => {
   const a = Math.PI * (0.02 + (0.96 * i) / 25), far = 90 + ((i * 47) % 80);
