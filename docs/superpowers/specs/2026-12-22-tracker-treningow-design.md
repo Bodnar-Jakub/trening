@@ -1,6 +1,6 @@
 # Tracker treningów siłowych: projekt pierwszej wersji
 
-Status: czeka na akceptację. „(moja decyzja)” oznacza wybór Claude'a, który można zmienić.
+Status: zaakceptowany 2026-12-22 ze zmianami użytkownika (siłownie, partie pomocnicze, ćwiczenia SBL, ciemny motyw). „(moja decyzja)” oznacza wybór Claude'a, który można zmienić.
 
 ## Po co
 
@@ -33,7 +33,7 @@ Powiadomienia nie są potrzebne, więc główna wada wybranego podejścia odpada
 
 ## Ekrany
 
-Dolny pasek: **Trening**, **Historia**, **Postępy**, **Ćwiczenia**. Ustawienia pod ikoną na ekranie Trening. Interfejs po polsku, kilogramy, układ na telefon, motyw jasny i ciemny według systemu (moja decyzja).
+Dolny pasek: **Trening**, **Historia**, **Postępy**, **Ćwiczenia**. Ustawienia pod ikoną na ekranie Trening. Interfejs po polsku, kilogramy, układ na telefon, motyw ciemny, z możliwością włączenia jasnego.
 
 ### Trening (start)
 - „Pusty trening” i lista planów w folderach. Plan można utworzyć, edytować, zduplikować, przenieść i usunąć.
@@ -58,8 +58,9 @@ Przerwa 1:32     [-15] [+15] [pomiń]
 - ✓ zapisuje serię; ponowne dotknięcie to cofa. Serii bez powtórzeń (lub czasu) nie da się zatwierdzić.
 - Typy serii: rozgrzewkowa (R), zwykła, do upadku (U), drop set (D). RPE od 6 do 10 co 0,5, opcjonalne.
 - Ćwiczenia można dodać, usunąć, zamienić, przestawić i połączyć w superserię.
+- W superserii przerwa startuje po ostatnim ćwiczeniu grupy.
 - Licznik przerwy startuje po ✓, wyłącznie na ekranie: bez dźwięku i powiadomień. Domyślnie 2:00, do zmiany lub wyłączenia globalnie i dla ćwiczenia. Liczy od zapisanej godziny, więc po odblokowaniu telefonu pokazuje prawidłowy czas.
-- Kalkulator talerzy: ciężar celu, gryf (domyślnie 20 kg) i dostępne talerze z ustawień; wynik na jedną stronę. Gdy ciężaru nie da się złożyć, pokazuje najbliższy niższy i różnicę.
+- Kalkulator talerzy: ciężar celu, gryf (domyślnie 20 kg) i dostępne talerze z wybranej siłowni; wynik na jedną stronę. Gdy ciężaru nie da się złożyć, pokazuje najbliższy niższy i różnicę.
 - Kalkulator rozgrzewki: z ciężaru roboczego wstawia gryf × 10, 50% × 5, 70% × 3, 85% × 1, zaokrąglone do 2,5 kg; bez powtórzonych ciężarów i serii lżejszych od gryfu. Procenty można zmienić (moja decyzja).
 - Zakończenie: niezatwierdzone serie są pomijane po ostrzeżeniu; podsumowanie pokazuje czas, objętość, serie i nowe rekordy. Jeśli układ różni się od planu, aplikacja pyta, czy zaktualizować plan. Trening bez zatwierdzonej serii można tylko odrzucić.
 
@@ -72,21 +73,36 @@ Lista od najnowszych i kalendarz miesiąca. Trening można otworzyć, poprawić,
 - Dla ćwiczenia: największy ciężar, szacowane 1RM, objętość, najlepsza seria, historia, rekordy.
 
 ### Ćwiczenia
-- Lista z wyszukiwarką i filtrem partii oraz sprzętu. Na start ok. 120 popularnych ćwiczeń po polsku z angielskimi odpowiednikami.
+- Lista z wyszukiwarką i filtrem partii oraz sprzętu. Na start ponad 120 popularnych ćwiczeń po polsku z angielskimi odpowiednikami oraz ćwiczenia ze społeczności SBL (science-based lifting), oznaczone i dostępne pod osobnym filtrem.
 - Własne ćwiczenia: nazwa, sprzęt, partia główna i pomocnicze, rodzaj pomiaru.
 - Rodzaje pomiaru: ciężar i powtórzenia, tylko powtórzenia, masa ciała z obciążeniem, masa ciała ze wspomaganiem, czas.
 - Ćwiczenia użytego w treningu nie usuwamy, tylko ukrywamy.
 
 ### Ustawienia
-Domyślna przerwa, gryf i talerze, procenty rozgrzewki, import z Hevy, kopia zapasowa.
+Motyw, domyślna przerwa, siłownie (gryf i talerze), procenty rozgrzewki, import z Hevy, kopia zapasowa.
+
+## Siłownie
+
+Powód: maszyny na różnych siłowniach mają różne profile oporu, więc ten sam ciężar znaczy co innego i psuje statystyki.
+
+- Użytkownik dodaje siłownie; każda ma nazwę, ciężar gryfu i dostępne talerze.
+- Siłownię wybiera się przy starcie treningu (domyślnie ostatnia) i można ją zmienić w trakcie oraz w historii.
+- Ćwiczenie ma cechę „wyniki osobno dla każdej siłowni”. Domyślnie włączona dla maszyn, wyciągów i suwnicy Smitha, wyłączona dla wolnych ciężarów i masy ciała; można ją zmienić przy każdym ćwiczeniu.
+- Dla takich ćwiczeń „Ostatnio”, rekordy i wykresy liczą się w obrębie siłowni. Wykres ma wybór siłowni; widok „Wszystkie” rysuje osobne linie i nigdy ich nie łączy.
+- Pierwszy raz na danej siłowni: ciężar jest pusty, a wynik z innej siłowni widać tylko jako podpowiedź.
+- Zmiana siłowni w trakcie przelicza podpowiedziane, jeszcze nietknięte serie; wpisanych i zatwierdzonych nie rusza.
+- Usunięcie siłowni użytej w treningu tylko ją ukrywa.
+- Objętość tygodniową można filtrować po siłowni. Serie na partię liczą się ze wszystkich.
+- Import z Hevy pyta o siłownię dla całości, z możliwością wyjątków według nazwy treningu.
 
 ## Zasady obliczeń (moje decyzje)
 
 - 1RM według Epleya: ciężar × (1 + powtórzenia / 30); dla 1 powtórzenia sam ciężar. Tylko 1–12 powtórzeń.
 - Objętość to ciężar × powtórzenia. Bez pomiarów ciała liczymy tylko obciążenie dodatkowe; ćwiczenia ze wspomaganiem i bez ciężaru mają objętość 0.
 - Serie rozgrzewkowe nie liczą się do objętości, serii na partię ani rekordów.
-- Partia główna: 1 seria; pomocnicza: 0,5.
+- Partia główna: 1 seria. Pomocnicza: 0,5, i tylko w ciężkich ćwiczeniach złożonych (przysiady, martwe ciągi, wyciskania, podciąganie, ciężkie wiosłowania, dipy, hip thrust, wykroki). Pozostałe ćwiczenia nie mają partii pomocniczych. Przypisanie jest w katalogu ćwiczeń.
 - Rekordy: największy ciężar, 1RM, objętość serii; dla ćwiczeń bez ciężaru najwięcej powtórzeń lub najdłuższy czas; przy wspomaganiu najmniejsze wspomaganie.
+- Pierwszy trening z ćwiczeniem to punkt odniesienia, nie rekord.
 - Tydzień zaczyna się w poniedziałek.
 
 ## Import z Hevy
