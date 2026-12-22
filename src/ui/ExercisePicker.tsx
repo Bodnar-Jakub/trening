@@ -5,6 +5,7 @@ import { db } from '../db';
 import { fold } from '../lib/format';
 import { useActive, useData } from '../store';
 import { EQUIPMENT, MEASURES, MUSCLES, uid, type Equipment, type Exercise, type Measure, type Muscle } from '../types';
+import { Figure } from './Figure';
 import { Empty, Field, Icon, Sheet, Toggle } from './kit';
 
 type Entry<K extends string> = [K, string];
@@ -63,6 +64,7 @@ export function ExerciseList({ onPick, selected, showHidden = false }: { onPick:
         {found.map((e) => (
           <li key={e.id}>
             <button className="line" aria-pressed={selected ? selected.includes(e.id) : undefined} onClick={() => onPick(e)}>
+              <Figure ex={e} />
               <span><b>{e.name}</b><small>{exerciseMeta(e)}</small></span>
               {e.sbl && <em className="tag">SBL</em>}
               {used.has(e.id) && <small className="count">{used.get(e.id)}×</small>}

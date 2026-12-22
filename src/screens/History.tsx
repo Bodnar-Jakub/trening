@@ -9,6 +9,7 @@ import { go, useGuard } from '../router';
 import { useActive, useData } from '../store';
 import { uid, type Workout } from '../types';
 import { Items } from '../ui/Items';
+import { Figure } from '../ui/Figure';
 import { Empty, Field, Header, Icon, NumInput, TextArea } from '../ui/kit';
 import { GymPicker, Records } from './Workout';
 
@@ -101,7 +102,7 @@ export function SessionScreen({ id }: { id: string }) {
           let n = 0;
           return (
             <section key={i.id} className="card">
-              <a className="ex-name" href={`#/exercises/${i.exerciseId}`}>{ex?.name ?? L('Deleted exercise', 'Usunięte ćwiczenie')}</a>
+              <a className="ex-name" href={`#/exercises/${i.exerciseId}`}>{ex && <Figure ex={ex} />}{ex?.name ?? L('Deleted exercise', 'Usunięte ćwiczenie')}</a>
               {i.superset && <small className="ss-label"> {L('superset', 'superseria')}</small>}
               {i.notes && <p className="note-text">{i.notes}</p>}
               <ul className="plain">

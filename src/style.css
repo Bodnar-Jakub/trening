@@ -187,3 +187,11 @@ summary[hidden] { display: none !important; } .folder { display: grid; gap: 12px
   .set { gap: 4px; padding: 3px 6px; } .set.head { font-size: .6875rem; letter-spacing: -.02em; }
   .set input.num { padding: 0; letter-spacing: -.03em; }
 }
+.figure { --in: var(--raise); flex: none; padding: 3px; border-radius: 14px; background: var(--in); }
+.figure path { fill: none; stroke: var(--text); stroke-linecap: round; stroke-linejoin: round; }
+.figure .b1 { stroke-width: 7; } .figure .b2 { stroke: var(--in); stroke-width: 3; } .figure .fill { fill: var(--in); }
+.figure .t1 { stroke-width: 9.5; } .figure .t2 { stroke: var(--in); stroke-width: 5.5; } .figure .h1 { fill: var(--in); stroke-width: 2; }
+.figure .m1 { stroke: var(--muted); stroke-width: 1.8; } .figure .p1 { stroke: var(--muted); stroke-width: 5.5; } .figure .p2 { stroke: var(--in); stroke-width: 2; }
+.figure :is(.c1, .w1, .w2, .w3, .y1) { stroke: var(--accent-text); } .figure .c1 { stroke-width: 1.3; } .figure .w1 { stroke-width: 2.4; } .figure .w2 { stroke-width: 3.2; } .figure .w3 { fill: var(--in); stroke-width: 2.2; } .figure .y1 { stroke-width: 1.7; }
+.ex-name { display: flex; align-items: center; gap: 10px; } .ex-lead { display: flex; align-items: center; gap: 14px; } .ex-lead .figure { padding: 8px; border-radius: 22px; background: var(--card); --in: var(--card); }
+.item-head { align-items: center; } .item-head > div { padding-top: 0; } .item-head > .icon { align-self: flex-start; margin-top: 2px; }

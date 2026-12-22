@@ -8,6 +8,7 @@ import { useActive, useData } from '../store';
 import { MUSCLES, type Exercise, type Muscle } from '../types';
 import { Columns, LineChart, type Series } from '../ui/Charts';
 import { ExerciseForm, ExerciseList, exerciseMeta } from '../ui/ExercisePicker';
+import { Figure } from '../ui/Figure';
 import { Chips, Empty, Header, Icon } from '../ui/kit';
 import { addToActive } from './Workout';
 
@@ -140,7 +141,7 @@ function ExerciseView({ ex }: { ex: Exercise }) {
     <>
       <Header title={ex.name} backTo="exercises"><button className="icon" aria-label={L('Exercise settings', 'Ustawienia ćwiczenia')} onClick={() => setForm(true)}><Icon name="gear" /></button></Header>
       <main>
-        <p className="lead">{exerciseMeta(ex)}{ex.en && ex.en !== ex.name && <small lang="en">{ex.en}</small>}</p>
+        <div className="ex-lead"><Figure ex={ex} size={96} /><p className="lead">{exerciseMeta(ex)}{ex.en && ex.en !== ex.name && <small lang="en">{ex.en}</small>}</p></div>
         {active && <button className="secondary" onClick={() => { addToActive(ex, d); go('active'); }}>{L('Add to current workout', 'Dodaj do trwającego treningu')}</button>}
         {!sessions.length && <Empty title={L('No results', 'Brak wyników')}>{L('The chart and records appear after your first workout with this exercise.', 'Wykres i rekordy pojawią się po pierwszym treningu z tym ćwiczeniem.')}</Empty>}
         {sessions.length > 0 && (

@@ -7,6 +7,7 @@ import { matchSet, prevSets, setValid, type Prev } from '../lib/history';
 import { useData } from '../store';
 import { DEFAULT_PLATES, uid, type Exercise, type Gym, type Item, type SetRow, type SetType } from '../types';
 import { PickerSheet, REST, restLabel } from './ExercisePicker';
+import { Figure } from './Figure';
 import { Icon, NumInput, Sheet, SwipeRow, TextArea, UndoBar } from './kit';
 
 export type Mode = 'live' | 'edit' | 'plan';
@@ -121,6 +122,7 @@ function ItemCard({ item, ex, prev, mode, gymId, group, current, first, last, pa
   return (
     <section className={`card item${now ? ' now' : ''}`} aria-label={ex.name}>
       <div className="item-head">
+        <Figure ex={ex} />
         <div>
           {group >= 0 && <small className="ss-label">{L('Superset', 'Superseria')} {group + 1}</small>}
           <a href={`#/exercises/${ex.id}`}>{ex.name}</a>
