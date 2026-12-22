@@ -1,0 +1,130 @@
+import type { Exercise, Muscle, SetRow, Workout } from '../types';
+import { addWeeks, e1rm, setVolume, weekStart } from './calc';
+
+export type Kind = 'kg' | 'e1rm' | 'volume' | 'reps' | 'sec' | 'assist';
+export const KINDS: Record<Kind, { label: string; unit: string }> = {
+  kg: { label: 'Największy ciężar', unit: 'kg' },
+  e1rm: { label: 'Szacowane 1RM', unit: 'kg' },
+  volume: { label: 'Najlepsza seria (objętość)', unit: 'kg' },
+  reps: { label: 'Najwięcej powtórzeń', unit: 'powt.' },
+  sec: { label: 'Najdłuższy czas', unit: 's' },
+  assist: { label: 'Najmniejsze wspomaganie', unit: 'kg' },
+};
+export type ExMap = Map<string, Exercise>;
+
+export const kindsFor = (ex: Exercise): Kind[] =>
+  ({
+    weight_reps: ['kg', 'e1rm', 'volume'],
+    bw_added: ['reps', 'kg'],
+    bw_assisted: ['assist'],
+    reps: ['reps'],
+    time: ['sec'],
+  })[ex.measure] as Kind[];
+
+const counts = (s: SetRow) => s.done && s.type !== 'warmup';
+const better = (k: Kind, a: number, b: number) => (k === 'assist' ? a < b : a > b);
+
+function score(ex: Exercise, s: SetRow, k: Kind): number | undefined {
+  const v =
+    k === 'kg' || k === 'assist' ? s.kg
+    : k === 'e1rm' ? e1rm(s.kg ?? 0, s.reps ?? 0)
+    : k === 'volume' ? setVolume(s, ex.measure)
+    : s[k];
+  // Zero to wynik tylko przy wspomaganiu (podciągnięcie bez pomocy).
+  return v === undefined || (v === 0 && k !== 'assist') ? undefined : v;
+}
+
+export interface Best { value: number; set: SetRow; workout: Workout }
+type Bests = Partial<Record<Kind, Best>>;
+
+const inScope = (ex: Exercise, w: Workout, gymId: string | undefined, all: boolean) =>
+  all || !ex.gymSpecific || w.gymId === gymId;
+
+function bests(ex: Exercise, workouts: Workout[], gymId: string | undefined, all: boolean): Bests {
+  const out: Bests = {};
+  for (const workout of [...workouts].sort((a, b) => a.start - b.start)) {
+    if (!inScope(ex, workout, gymId, all)) continue;
+    for (const item of workout.items) {
+      if (item.exerciseId !== ex.id) continue;
+      for (const set of item.sets.filter(counts))
+        for (const k of kindsFor(ex)) {
+          const value = score(ex, set, k);
+          if (value !== undefined && (!out[k] || better(k, value, out[k].value))) out[k] = { value, set, workout };
+        }
+    }
+  }
+  return out;
+}
+
+/** Dla ćwiczeń osobnych dla siłowni zakresem jest `gymId`. */
+export const bestRecords = (ex: Exercise, workouts: Workout[], gymId?: string) => bests(ex, workouts, gymId, false);
+
+export interface NewRecord { exerciseId: string; kind: Kind; value: number; prev: number }
+
+export function newRecords(w: Workout, others: Workout[], exs: ExMap): NewRecord[] {
+  const earlier = others.filter((o) => o.start < w.start && o.id !== w.id);
+  const out: NewRecord[] = [];
+  for (const id of new Set(w.items.map((i) => i.exerciseId))) {
+    const ex = exs.get(id);
+    if (!ex) continue;
+    const before = bests(ex, earlier, w.gymId, false);
+    const now = bests(ex, [w], w.gymId, false);
+    for (const kind of kindsFor(ex)) {
+      const a = now[kind], b = before[kind];
+      if (a && b && better(kind, a.value, b.value)) out.push({ exerciseId: id, kind, value: a.value, prev: b.value });
+    }
+  }
+  return out;
+}
+
+export interface Point { t: number; value: number }
+
+/** Najlepszy wynik z każdego treningu; dla 'total' łączna objętość ćwiczenia. */
+export function exerciseSeries(ex: Exercise, workouts: Workout[], kind: Kind | 'total', gymId?: string): Point[] {
+  const out: Point[] = [];
+  for (const w of [...workouts].sort((a, b) => a.start - b.start)) {
+    if (!inScope(ex, w, gymId, false)) continue;
+    const value = kind === 'total' ? workoutVolume(w, new Map([[ex.id, ex]])) || undefined : bests(ex, [w], gymId, false)[kind]?.value;
+    if (value !== undefined) out.push({ t: w.start, value });
+  }
+  return out;
+}
+
+export function workoutVolume(w: Workout, exs: ExMap) {
+  let v = 0;
+  for (const i of w.items) {
+    const ex = exs.get(i.exerciseId);
+    if (ex) for (const s of i.sets) if (counts(s)) v += setVolume(s, ex.measure);
+  }
+  return v;
+}
+export const workoutSets = (w: Workout) => w.items.reduce((n, i) => n + i.sets.filter(counts).length, 0);
+
+export function weekly(workouts: Workout[], exs: ExMap, from: number, to: number) {
+  const out: { week: number; count: number; volume: number }[] = [];
+  for (let wk = weekStart(from); wk <= to; wk = addWeeks(wk, 1)) out.push({ week: wk, count: 0, volume: 0 });
+  const by = new Map(out.map((r) => [r.week, r]));
+  for (const w of workouts) {
+    const r = by.get(weekStart(w.start));
+    if (!r) continue;
+    r.count++;
+    r.volume += workoutVolume(w, exs);
+  }
+  return out;
+}
+
+export function muscleSets(workouts: Workout[], exs: ExMap, week: number) {
+  const out: Partial<Record<Muscle, number>> = {};
+  for (const w of workouts) {
+    if (weekStart(w.start) !== week) continue;
+    for (const i of w.items) {
+      const ex = exs.get(i.exerciseId);
+      if (!ex) continue;
+      const n = i.sets.filter(counts).length;
+      if (!n) continue;
+      out[ex.primary] = (out[ex.primary] ?? 0) + n;
+      for (const m of ex.secondary) out[m] = (out[m] ?? 0) + n / 2;
+    }
+  }
+  return out;
+}
