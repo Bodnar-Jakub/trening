@@ -1,0 +1,234 @@
+// Testy głównych ścieżek na zbudowanej aplikacji: npm run build && npm run e2e
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { preview } from 'vite';
+const { chromium, devices } = createRequire(import.meta.url)('playwright');
+
+const SHOTS = process.env.SHOTS;
+const server = await preview({ preview: { port: 4179 }, logLevel: 'error' });
+const URL = 'http://localhost:4179/';
+const browser = await chromium.launch();
+const phone = { ...devices['iPhone 13'], defaultBrowserType: undefined };
+
+const addGym = async (p, name) => {
+  await p.getByRole('button', { name: 'Siłownia', exact: true }).click();
+  await p.getByLabel('Nazwa', { exact: true }).fill(name);
+  await p.getByRole('button', { name: 'Zapisz', exact: true }).click();
+  await p.getByRole('button', { name, exact: true }).waitFor();
+};
+const addExercise = async (p, ...names) => {
+  await p.getByRole('button', { name: 'Dodaj ćwiczenie' }).click();
+  for (const n of names) {
+    await p.getByLabel('Szukaj ćwiczenia').fill(n);
+    await p.getByRole('dialog').getByRole('button', { name: new RegExp(`^${n}`) }).first().click();
+  }
+  await p.getByRole('button', { name: /Dodaj wybrane/ }).click();
+};
+const card = (p, name) => p.getByRole('region', { name, exact: true });
+const doSet = async (p, name, no, kg, reps) => {
+  const c = card(p, name);
+  if (kg !== undefined) await c.getByLabel(`Seria ${no}, kg`).fill(String(kg));
+  if (reps !== undefined) await c.getByLabel(`Seria ${no}, powtórzenia`).fill(String(reps));
+  await c.getByLabel(`Zatwierdź serię ${no}`, { exact: true }).click();
+};
+const finish = async (p) => {
+  await p.getByRole('button', { name: 'Zakończ', exact: true }).click();
+  await p.getByRole('button', { name: 'Zapisz trening' }).click();
+  await p.getByRole('button', { name: 'Powtórz ten trening' }).waitFor();
+};
+const gymBtn = (p, name) => p.getByRole('group', { name: 'Siłownia' }).getByRole('button', { name, exact: true });
+const LEG = 'Prostowanie nóg na maszynie', BENCH = 'Wyciskanie sztangi leżąc';
+
+const tests = {
+  async silownie(p) {
+    await addGym(p, 'Centrum');
+    await addGym(p, 'Osiedle');
+    await gymBtn(p, 'Centrum').click();
+    await p.getByRole('button', { name: 'Pusty trening' }).click();
+    await addExercise(p, LEG, BENCH);
+    await doSet(p, LEG, 1, '82,5', 10);
+    assert.equal(await card(p, LEG).getByLabel('Seria 2, kg').inputValue(), '82,5', 'ciężar przechodzi do następnej serii');
+    await doSet(p, BENCH, 1, 80, 8);
+    await p.getByRole('timer').waitFor();
+    if (SHOTS) await p.screenshot({ path: `${SHOTS}/trening.png` });
+
+    await p.reload();
+    assert.equal(await card(p, LEG).getByLabel('Seria 1, kg').inputValue(), '82,5', 'trening przetrwał przeładowanie');
+    assert.equal(await card(p, LEG).getByLabel('Zatwierdź serię 1').getAttribute('aria-pressed'), 'true');
+    await finish(p);
+
+    await p.getByRole('button', { name: 'Powtórz ten trening' }).click();
+    await card(p, LEG).waitFor();
+    assert.equal(await card(p, LEG).getByLabel('Seria 1, kg').inputValue(), '82,5');
+    await gymBtn(p, 'Osiedle').click();
+    await card(p, LEG).getByText(/Pierwszy raz tutaj/).waitFor();
+    assert.equal(await card(p, LEG).getByLabel('Seria 1, kg').inputValue(), '', 'maszyna na nowej siłowni bez ciężaru');
+    assert.equal(await card(p, BENCH).getByLabel('Seria 1, kg').inputValue(), '80', 'sztanga wspólna');
+    if (SHOTS) await p.screenshot({ path: `${SHOTS}/nowa-silownia.png` });
+    await doSet(p, LEG, 1, 60, 10);
+    await doSet(p, BENCH, 1, 85, 8);
+    await finish(p);
+    await p.getByText('3 nowe rekordy').waitFor();
+    assert.equal(await p.locator('.records').getByText(LEG).count(), 0, 'słabsza maszyna nie psuje rekordów');
+
+    await p.goto(`${URL}#/exercises/leg-extension-machine`);
+    await p.getByRole('group', { name: 'Siłownia' }).getByRole('button', { name: 'Wszystkie' }).click();
+    await p.locator('.legend').getByText('Osiedle').waitFor();
+    if (SHOTS) await p.screenshot({ path: `${SHOTS}/wykres.png`, fullPage: true });
+  },
+
+  async plany(p) {
+    await p.getByRole('button', { name: 'Nowy plan' }).click();
+    await p.getByLabel('Nazwa', { exact: true }).fill('Push A');
+    await p.getByLabel('Folder').fill('PPL');
+    await addExercise(p, BENCH, 'Katana extension');
+    await card(p, BENCH).getByLabel('Seria 1, kg').fill('60');
+    await card(p, BENCH).getByLabel('Seria 1, powtórzenia').fill('8');
+    await card(p, BENCH).getByRole('button', { name: /^Opcje/ }).click();
+    await p.getByRole('button', { name: /superserię/ }).click();
+    await p.getByText('Superseria 1').first().waitFor();
+    if (SHOTS) await p.screenshot({ path: `${SHOTS}/plan.png`, fullPage: true });
+    await p.getByRole('button', { name: 'Zapisz', exact: true }).click();
+    await p.getByRole('button', { name: 'Zacznij' }).click();
+    assert.equal(await card(p, BENCH).getByLabel('Seria 1, kg').inputValue(), '60', 'cel z planu');
+    await card(p, BENCH).getByLabel('Zatwierdź serię 1').click();
+    assert.equal(await p.getByRole('timer').count(), 0, 'w superserii przerwa dopiero po ostatnim');
+    await card(p, BENCH).getByRole('button', { name: /^Opcje/ }).click();
+    await p.getByRole('button', { name: 'Dodaj serie rozgrzewkowe' }).click();
+    await p.getByRole('button', { name: 'Wstaw na początek' }).click();
+    assert.equal(await card(p, BENCH).getByLabel('Seria R, kg').count(), 4);
+    await card(p, BENCH).getByRole('button', { name: /^Opcje/ }).click();
+    await p.getByRole('button', { name: 'Kalkulator talerzy' }).click();
+    await p.getByText('Na stronę: 20').waitFor();
+    if (SHOTS) await p.screenshot({ path: `${SHOTS}/talerze.png` });
+    await p.getByRole('button', { name: 'Zamknij' }).click();
+    await p.getByRole('button', { name: 'Zakończ', exact: true }).click();
+    await p.getByRole('button', { name: 'Zaktualizuj plan' }).click();
+    await p.getByRole('button', { name: 'Zapisz trening' }).click();
+    await p.getByRole('button', { name: 'Edytuj' }).click();
+    await card(p, BENCH).getByLabel('Seria 1, kg').fill('65');
+    await p.getByRole('button', { name: 'Zapisz', exact: true }).click();
+    await p.getByText('65 × 8').waitFor();
+    await p.getByRole('button', { name: 'Zapisz jako plan' }).click();
+    assert.equal(await card(p, BENCH).getByLabel('Seria 1, kg').inputValue(), '65', 'plan z historii ma ćwiczenia');
+    await p.goto(URL);
+    await p.getByText(`1 × ${BENCH}`, { exact: true }).first().waitFor();
+  },
+
+  async importKopia(p) {
+    await addGym(p, 'Centrum');
+    await p.goto(`${URL}#/import`);
+    const file = (name, text) => ({ name, mimeType: 'text/csv', buffer: Buffer.from(text) });
+    await p.locator('input[type=file]').setInputFiles(file('zly.csv', 'a,b\n1,2'));
+    await p.getByText(/Brakuje kolumn/).waitFor();
+    const csv = makeCsv();
+    await p.locator('input[type=file]').setInputFiles(file('hevy.csv', csv));
+    await p.getByLabel('Siłownia dla wszystkich').selectOption({ label: 'Centrum' });
+    assert.equal(await p.getByRole('button', { name: /^Wczytaj/ }).isDisabled(), true);
+    await p.getByLabel('Dziwna maszyna (Machine): partia').selectOption('lats');
+    if (SHOTS) await p.screenshot({ path: `${SHOTS}/import.png`, fullPage: true });
+    await p.getByRole('button', { name: /^Wczytaj/ }).click();
+    await p.getByText('Wczytano 120 treningów.').waitFor();
+    await p.locator('input[type=file]').setInputFiles(file('hevy.csv', csv));
+    await p.getByText('Wszystkie są już w aplikacji.').waitFor();
+    await p.goto(`${URL}#/history`);
+    await p.locator('.session').first().waitFor();
+    if (SHOTS) await p.screenshot({ path: `${SHOTS}/historia.png` });
+    await p.goto(`${URL}#/progress`);
+    await p.locator('.muscles').waitFor();
+    if (SHOTS) await p.screenshot({ path: `${SHOTS}/postepy.png`, fullPage: true });
+    await p.goto(`${URL}#/exercises/bench-press-barbell`);
+    await p.locator('.plot').click({ position: { x: 180, y: 80 } });
+    await p.locator('.tip').waitFor();
+    if (SHOTS) await p.screenshot({ path: `${SHOTS}/cwiczenie.png` });
+
+    await p.goto(`${URL}#/settings`);
+    await p.evaluate(() => { navigator.canShare = undefined; });
+    const [dl] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Zapisz kopię zapasową' }).click()]);
+    const backup = readFileSync(await dl.path());
+    const restore = p.locator('label', { hasText: 'Przywróć z kopii' }).locator('input');
+    await restore.setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"app":') });
+    await p.getByRole('alert').waitFor();
+    await p.getByText(/^120 treningów na tym/).waitFor();
+    await p.goto(`${URL}#/history`);
+    await p.locator('.session').first().click();
+    await p.getByRole('button', { name: 'Usuń trening' }).click();
+    await p.locator('.cal').waitFor();
+    await p.goto(`${URL}#/settings`);
+    await p.getByText(/^119 treningów na tym/).waitFor();
+    await Promise.all([p.waitForEvent('load'), restore.setInputFiles({ name: 'k.json', mimeType: 'application/json', buffer: backup })]);
+    await p.getByText(/^120 treningów na tym/).waitFor();
+    await p.getByRole('button', { name: 'Jasny' }).click();
+    await p.waitForFunction(() => document.documentElement.dataset.theme === 'light');
+    if (SHOTS) await p.screenshot({ path: `${SHOTS}/jasny.png`, fullPage: true });
+    await p.goto(`${URL}#/progress`);
+    await p.getByRole('button', { name: 'Poprzedni tydzień' }).click();
+    if (SHOTS) await p.screenshot({ path: `${SHOTS}/postepy-jasne.png`, fullPage: true });
+  },
+
+  async offlineIUklad(p, ctx) {
+    await p.evaluate(() => navigator.serviceWorker.ready);
+    await p.reload();
+    await p.waitForFunction(() => !!navigator.serviceWorker.controller);
+    await ctx.setOffline(true);
+    await p.reload();
+    await p.getByRole('heading', { name: 'Trening' }).waitFor();
+    await p.setViewportSize({ width: 320, height: 640 });
+    await p.getByRole('button', { name: 'Pusty trening' }).click();
+    await addExercise(p, 'Hack przysiad');
+    await doSet(p, 'Hack przysiad', 1, '102,25', 12);
+    const fits = await p.locator('.tick').first().evaluate((t) => t.getBoundingClientRect().right <= t.closest('.card').getBoundingClientRect().right);
+    assert.ok(fits, 'znacznik mieści się w karcie');
+    if (SHOTS) await p.screenshot({ path: `${SHOTS}/waski.png` });
+    for (const path of ['active', '', 'history', 'progress', 'exercises', 'settings', 'plan/new', 'exercises/keenan-flap-frontal']) {
+      await p.goto(`${URL}#/${path}`);
+      await p.locator('main').waitFor();
+      const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      assert.ok(over <= 0, `poziome przewijanie na „${path}”: ${over}px`);
+    }
+    await p.goto(`${URL}#/exercises`);
+    await p.getByLabel('Rodzaj').selectOption('sbl');
+    await p.getByText('Kelso shrug na wyciągu').waitFor();
+    if (SHOTS) await p.screenshot({ path: `${SHOTS}/sbl.png` });
+  },
+};
+
+function makeCsv() {
+  const M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const out = ['title,start_time,end_time,description,exercise_title,superset_id,exercise_notes,set_index,set_type,weight_kg,reps,distance_km,duration_seconds,rpe'];
+  for (let i = 0; i < 120; i++) {
+    const d = new Date(Date.now() - (120 - i) * 3 * 864e5);
+    const day = `${d.getDate()} ${M[d.getMonth()]} ${d.getFullYear()}`;
+    const row = (ex, n, type, kg, reps) => out.push(`${i % 2 ? 'Pull' : 'Push'},"${day}, 18:00","${day}, 19:10",,${ex},,,${n},${type},${kg},${reps},,,`);
+    const list = i % 2 ? ['Pull Up', 'Seated Row (Machine)', 'Dziwna maszyna (Machine)', 'Preacher Curl (Machine)'] : ['Bench Press (Barbell)', 'Squat (Barbell)', 'Lateral Raise (Cable)', 'Leg Extension (Machine)'];
+    for (const [k, ex] of list.entries()) {
+      row(ex, 0, 'warmup', 20, 10);
+      for (let n = 1; n < 4; n++) row(ex, n, 'normal', 40 + k * 5 + Math.floor(i / 6) * 2.5, 10 - n + (i % 3));
+    }
+  }
+  return out.join('\n');
+}
+
+const results = await Promise.all(Object.entries(tests).map(async ([name, run]) => {
+  const ctx = await browser.newContext({ ...phone, locale: 'pl-PL', timezoneId: 'Europe/Warsaw' });
+  const p = await ctx.newPage();
+  p.setDefaultTimeout(8000);
+  const errors = [];
+  p.on('pageerror', (e) => errors.push(e.message));
+  p.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  p.on('dialog', (d) => d.accept());
+  try {
+    await p.goto(URL);
+    await p.getByRole('heading', { name: 'Trening' }).waitFor();
+    await run(p, ctx);
+    assert.deepEqual(errors, []);
+    return console.log(`✓ ${name}`), true;
+  } catch (e) {
+    if (SHOTS) await p.screenshot({ path: `${SHOTS}/blad-${name}.png` }).catch(() => {});
+    return console.log(`✗ ${name}\n${e.message.slice(0, 500)}\n${errors.join('\n')}\n${e.stack.split('\n').filter((l) => l.includes('run.mjs')).join('\n')}`), false;
+  }
+}));
+await browser.close();
+await server.close();
+process.exit(results.every(Boolean) ? 0 : 1);

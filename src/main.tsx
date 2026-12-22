@@ -1,0 +1,73 @@
+import { Component, StrictMode, useEffect, useState, type ReactNode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { registerSW } from 'virtual:pwa-register';
+import { useRoute } from './router';
+import { HistoryScreen, SessionScreen } from './screens/History';
+import { ExerciseScreen, ExercisesScreen, ProgressScreen } from './screens/Progress';
+import { ImportScreen, SettingsScreen } from './screens/Settings';
+import { ActiveScreen, PlanScreen, StartScreen } from './screens/Workout';
+import { DataProvider, loadActive, useActive, useData, useNow } from './store';
+import { clock } from './lib/format';
+import { Icon } from './ui/kit';
+import './style.css';
+
+let refreshReady = false;
+let onReady = () => {};
+const updateSW = registerSW({ onNeedRefresh() { refreshReady = true; onReady(); } });
+
+const TABS = [['', 'Trening', 'dumbbell'], ['history', 'Historia', 'history'], ['progress', 'Postępy', 'chart'], ['exercises', 'Ćwiczenia', 'list']] as const;
+
+function App() {
+  const [page, id] = useRoute();
+  const { settings } = useData();
+  const active = useActive();
+  const [update, setUpdate] = useState(refreshReady);
+  useEffect(() => { onReady = () => setUpdate(true); if (refreshReady) setUpdate(true); }, []);
+  useEffect(() => {
+    document.documentElement.dataset.theme = settings.theme;
+    document.querySelector('meta[name=theme-color]')!.setAttribute('content', settings.theme === 'dark' ? '#111310' : '#f3f4ef');
+  }, [settings.theme]);
+  const focus = page === 'active' || page === 'plan';
+  return (
+    <>
+      {update && !active && !focus && <div className="nudge update"><p>Jest nowa wersja aplikacji.</p><button className="small" onClick={() => updateSW(true)}>Odśwież</button></div>}
+      {page === 'active' ? <ActiveScreen />
+        : page === 'plan' ? <PlanScreen key={id} id={id} />
+        : page === 'history' ? (id ? <SessionScreen key={id} id={id} /> : <HistoryScreen />)
+        : page === 'progress' ? <ProgressScreen />
+        : page === 'exercises' ? (id ? <ExerciseScreen id={id} /> : <ExercisesScreen />)
+        : page === 'settings' ? <SettingsScreen />
+        : page === 'import' ? <ImportScreen />
+        : <StartScreen />}
+      {!focus && (
+        <nav className="tabs">
+          {active && page !== '' && <ActiveBar />}
+          <div>{TABS.map(([p, label, icon]) => <a key={p} href={`#/${p}`} aria-current={page === p ? 'page' : undefined}><Icon name={icon} /><span>{label}</span></a>)}</div>
+        </nav>
+      )}
+    </>
+  );
+}
+
+function ActiveBar() {
+  const a = useActive();
+  const now = useNow(true);
+  return a ? <a className="active-bar" href="#/active"><span>{a.name || 'Trening'} · {clock((now - a.start) / 1000)}</span><b>Wróć</b></a> : null;
+}
+
+class Boundary extends Component<{ children: ReactNode }, { error?: Error }> {
+  state: { error?: Error } = {};
+  static getDerivedStateFromError(error: Error) { return { error }; }
+  render() {
+    return this.state.error
+      ? <div className="fatal"><p>Coś poszło nie tak. Zapisane dane są bezpieczne.</p><p><small>{this.state.error.message}</small></p><button className="primary" onClick={() => { location.hash = ''; location.reload(); }}>Otwórz ponownie</button></div>
+      : this.props.children;
+  }
+}
+
+const root = createRoot(document.getElementById('root')!);
+loadActive().then(
+  () => root.render(<StrictMode><Boundary><DataProvider><App /></DataProvider></Boundary></StrictMode>),
+  (e) => root.render(<div className="fatal"><p>Nie udało się otworzyć danych na tym urządzeniu. Tryb prywatny przeglądarki może to blokować.</p><p><small>{String(e?.message ?? e)}</small></p></div>),
+);
+navigator.storage?.persist?.();

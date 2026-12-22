@@ -1,0 +1,174 @@
+import { useMemo, useState } from 'react';
+import { addWeeks, weekStart } from '../lib/calc';
+import { clock, date, fullDate, num, plural, setText, shortDate } from '../lib/format';
+import { bestRecords, exerciseSeries, KINDS, kindsFor, muscleSets, weekly, type Kind } from '../lib/stats';
+import { go } from '../router';
+import { useActive, useData } from '../store';
+import { MUSCLES, type Exercise, type Muscle } from '../types';
+import { Columns, LineChart, type Series } from '../ui/Charts';
+import { ExerciseForm, ExerciseList, exerciseMeta } from '../ui/ExercisePicker';
+import { Chips, Empty, Header, Icon } from '../ui/kit';
+import { addToActive } from './Workout';
+
+type Range = '3m' | '1y' | 'all';
+const RANGES: [Range, string][] = [['3m', '3 miesiące'], ['1y', 'Rok'], ['all', 'Całość']];
+const since = (r: Range) => {
+  const d = new Date();
+  if (r === '3m') d.setMonth(d.getMonth() - 3);
+  else if (r === '1y') d.setFullYear(d.getFullYear() - 1);
+  else return 0;
+  return d.getTime();
+};
+const NONE = '-';
+
+export function ProgressScreen() {
+  const { workouts, exs, gyms } = useData();
+  const [range, setRange] = useState<Range>('3m');
+  const [gym, setGym] = useState('');
+  const [week, setWeek] = useState(() => weekStart(Date.now()));
+  const thisWeek = weekStart(Date.now());
+  const first = workouts.at(-1)?.start ?? Date.now();
+  const from = Math.max(since(range), first);
+  const weeks = useMemo(
+    () => weekly(gym ? workouts.filter((w) => (w.gymId ?? NONE) === gym) : workouts, exs, from, Date.now()),
+    [workouts, exs, gym, range],
+  );
+  const muscles = useMemo(() => {
+    const cur = muscleSets(workouts, exs, week);
+    // Średnia z pełnych tygodni zakresu, bez bieżącego.
+    const past: number[] = [];
+    for (let w = weekStart(from); w < thisWeek; w = addWeeks(w, 1)) past.push(w);
+    const sum: Partial<Record<Muscle, number>> = {};
+    const inWeek = new Map<number, typeof workouts>();
+    for (const w of workouts) { const k = weekStart(w.start); inWeek.set(k, [...(inWeek.get(k) ?? []), w]); }
+    for (const w of past) for (const [m, n] of Object.entries(muscleSets(inWeek.get(w) ?? [], exs, w)) as [Muscle, number][]) sum[m] = (sum[m] ?? 0) + n;
+    return (Object.keys(MUSCLES) as Muscle[])
+      .map((m) => ({ m, n: cur[m] ?? 0, avg: past.length ? (sum[m] ?? 0) / past.length : 0 }))
+      .filter((r) => r.n || r.avg >= 0.05);
+  }, [workouts, exs, week, range]);
+  const top = Math.max(1, ...muscles.map((r) => r.n));
+  const total = weeks.reduce((n, w) => n + w.count, 0);
+  if (!workouts.length) return <><Header title="Postępy" /><main><Empty title="Jeszcze nie ma czego pokazać">Zakończ pierwszy trening albo wczytaj historię z Hevy w ustawieniach.</Empty></main></>;
+  return (
+    <>
+      <Header title="Postępy" />
+      <main>
+        <Chips label="Zakres" value={range} onChange={setRange} options={RANGES} />
+        {gyms.length > 1 && (
+          <select aria-label="Siłownia" value={gym} onChange={(e) => setGym(e.target.value)}>
+            <option value="">Wszystkie siłownie</option>
+            {gyms.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+            <option value={NONE}>Bez siłowni</option>
+          </select>
+        )}
+        <section className="card">
+          <h2>Treningi w tygodniu</h2>
+          <p className="hint">{plural(total, 'trening', 'treningi', 'treningów')}, średnio {num(total / weeks.length, 1)} na tydzień</p>
+          <Columns label="Liczba treningów w tygodniu" data={weeks.map((w) => ({ t: w.week, value: w.count }))} fmt={(v) => plural(v, 'trening', 'treningi', 'treningów')} fmtT={shortDate} />
+        </section>
+        <section className="card">
+          <h2>Objętość w tygodniu</h2>
+          {!gym && gyms.length > 1 && <p className="hint">Suma ze wszystkich siłowni. Wybierz jedną, żeby porównać ten sam sprzęt.</p>}
+          <Columns label="Objętość w tygodniu w kilogramach" data={weeks.map((w) => ({ t: w.week, value: w.volume }))} fmt={(v) => `${num(v, 0)} kg`} fmtT={shortDate} />
+        </section>
+        <section className="card">
+          <h2>Serie na partię mięśni</h2>
+          <div className="cal-head">
+            <button className="icon" aria-label="Poprzedni tydzień" onClick={() => setWeek(addWeeks(week, -1))}><Icon name="back" /></button>
+            <b>{week === thisWeek ? 'Ten tydzień' : `Tydzień od ${shortDate(week)}`}</b>
+            <button className="icon" aria-label="Następny tydzień" disabled={week >= thisWeek} onClick={() => setWeek(addWeeks(week, 1))}><Icon name="next" /></button>
+          </div>
+          {muscles.length === 0 && <p className="hint">W tym tygodniu nie ma jeszcze serii roboczych.</p>}
+          {muscles.length > 0 && (
+            <table className="muscles">
+              <thead><tr><th>Partia</th><th>Serie</th><th>Średnio</th></tr></thead>
+              <tbody>{muscles.map((r) => <tr key={r.m}><td>{MUSCLES[r.m]}</td><td><i style={{ width: `calc((100% - 34px) * ${r.n / top})` }} /><b>{num(r.n, 1)}</b></td><td>{num(r.avg, 1)}</td></tr>)}</tbody>
+            </table>
+          )}
+          <p className="hint">Ze wszystkich siłowni, bez rozgrzewki. Partie pomocnicze liczą się za pół serii i tylko w ciężkich ćwiczeniach złożonych. Średnia tygodniowa dotyczy wybranego zakresu.</p>
+        </section>
+        <button className="secondary" onClick={() => go('exercises')}>Postępy w ćwiczeniach</button>
+      </main>
+    </>
+  );
+}
+
+export function ExercisesScreen() {
+  const [creating, setCreating] = useState(false);
+  return (
+    <>
+      <Header title="Ćwiczenia"><button className="icon" aria-label="Własne ćwiczenie" onClick={() => setCreating(true)}><Icon name="plus" /></button></Header>
+      <main><ExerciseList showHidden onPick={(e) => go(`exercises/${e.id}`)} /></main>
+      {creating && <ExerciseForm onClose={() => setCreating(false)} />}
+    </>
+  );
+}
+
+export function ExerciseScreen({ id }: { id: string }) {
+  const { exs } = useData();
+  const ex = exs.get(id);
+  return ex ? <ExerciseView key={id} ex={ex} /> : <><Header title="Ćwiczenie" backTo="exercises" /><Empty title="Tego ćwiczenia już nie ma" /></>;
+}
+
+const COLORS = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)', 'var(--s6)', 'var(--s7)', 'var(--s8)'];
+
+function ExerciseView({ ex }: { ex: Exercise }) {
+  const d = useData();
+  const active = useActive();
+  const [form, setForm] = useState(false);
+  const [range, setRange] = useState<Range>('all');
+  const kinds = kindsFor(ex);
+  const [kind, setKind] = useState<Kind | 'total'>(ex.measure === 'weight_reps' ? 'e1rm' : kinds[0]);
+  const [limit, setLimit] = useState(10);
+  const sessions = useMemo(() => d.workouts.filter((w) => w.items.some((i) => i.exerciseId === ex.id && i.sets.some((s) => s.done))), [d.workouts, ex.id]);
+  const gymIds = [...new Set(sessions.map((w) => w.gymId ?? NONE))];
+  const split = ex.gymSpecific && gymIds.length > 1;
+  const [picked, setGym] = useState('');
+  const gym = picked || (active && gymIds.includes(active.gymId ?? NONE) ? active.gymId ?? NONE : gymIds[0]);
+  const real = (g?: string) => (g === NONE ? undefined : g);
+  const from = since(range);
+  const pts = (g?: string) => exerciseSeries(ex, d.workouts, kind, real(g)).filter((p) => p.t >= from);
+  const color = (g: string) => (g === NONE ? 'var(--muted)' : COLORS[d.gyms.findIndex((x) => x.id === g)] ?? 'var(--muted)');
+  const all = split && gym === 'all';
+  const series: Series[] = (all ? gymIds : [gym]).map((g) => ({ label: d.gymName(real(g)), color: all ? color(g) : 'var(--s1)', points: pts(g) })).filter((s) => s.points.length);
+  const best = all ? undefined : bestRecords(ex, d.workouts, real(gym));
+  const fmt = (k: Kind | 'total') => (v: number) => (k === 'sec' ? clock(v) : k === 'reps' ? plural(v, 'powtórzenie', 'powtórzenia', 'powtórzeń') : `${num(v, 1)} kg`);
+  const metrics: [Kind | 'total', string][] = [...kinds.map((k): [Kind, string] => [k, k === 'volume' ? 'Najlepsza seria' : KINDS[k].label]), ...(ex.measure === 'weight_reps' ? [['total', 'Objętość'] as ['total', string]] : [])];
+  const shown = all || !split ? sessions : sessions.filter((w) => (w.gymId ?? NONE) === gym);
+  return (
+    <>
+      <Header title={ex.name} backTo="exercises"><button className="icon" aria-label="Ustawienia ćwiczenia" onClick={() => setForm(true)}><Icon name="gear" /></button></Header>
+      <main>
+        <p className="lead">{exerciseMeta(ex)}{ex.en && <small lang="en">{ex.en}</small>}</p>
+        {active && <button className="secondary" onClick={() => { addToActive(ex, d); go('active'); }}>Dodaj do trwającego treningu</button>}
+        {!sessions.length && <Empty title="Brak wyników">Wykres i rekordy pojawią się po pierwszym treningu z tym ćwiczeniem.</Empty>}
+        {sessions.length > 0 && (
+          <>
+            {split && <Chips label="Siłownia" value={gym} onChange={setGym} options={[...gymIds.map((g): [string, string] => [g, d.gymName(real(g))]), ['all', 'Wszystkie']]} />}
+            <section className="card">
+              <Chips label="Wynik" value={kind} onChange={setKind} options={metrics} />
+              {series.length ? <LineChart series={series} label={`${metrics.find(([k]) => k === kind)![1]}: ${ex.name}`} fmt={fmt(kind)} fmtT={fullDate} /> : <p className="hint">Brak danych w tym zakresie.</p>}
+              {kind === 'e1rm' && <p className="hint">Szacunek z serii do 12 powtórzeń.</p>}
+              <Chips label="Zakres" value={range} onChange={setRange} options={RANGES} />
+            </section>
+            {best && Object.keys(best).length > 0 && (
+              <section className="card">
+                <h2>Rekordy{split && <small> · {d.gymName(real(gym))}</small>}</h2>
+                <ul className="plain">{kinds.map((k) => best[k] && <li key={k}><span>{KINDS[k].label}<small>{setText(best[k].set, ex.measure)}, {fullDate(best[k].workout.start)}</small></span><b>{fmt(k)(best[k].value)}</b></li>)}</ul>
+              </section>
+            )}
+            <h2 className="section">Historia</h2>
+            {shown.slice(0, limit).map((w) => (
+              <a key={w.id} className="card session" href={`#/history/${w.id}`}>
+                <b>{date(w.start)}</b><small>{w.name} · {d.gymName(w.gymId)}</small>
+                <p>{w.items.filter((i) => i.exerciseId === ex.id).flatMap((i) => i.sets).map((s) => (s.type === 'warmup' ? 'R ' : '') + setText(s, ex.measure)).join(', ')}</p>
+              </a>
+            ))}
+            {shown.length > limit && <button className="secondary" onClick={() => setLimit(limit + 20)}>Pokaż starsze</button>}
+          </>
+        )}
+      </main>
+      {form && <ExerciseForm exercise={ex} onClose={() => setForm(false)} />}
+    </>
+  );
+}

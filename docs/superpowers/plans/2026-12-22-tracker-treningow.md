@@ -20,10 +20,10 @@
 ## Tasks
 Każde zadanie z `src/lib`: test, porażka, implementacja, zielony test, commit.
 
-- [ ] 1. Szkielet, typy (`types.ts`), katalog (`catalog.ts`). Test: unikalne id i nazwy angielskie, co najmniej 120 ćwiczeń bez SBL, partie pomocnicze tylko z listy ciężkich.
-- [ ] 2. `lib/calc.ts`: `e1rm(kg,reps)`, `setVolume(set,measure)`, `plates(target,bar,plates)`, `warmup(work,bar,steps)`, `weekStart(ts)`, `parseNum(text)`.
-- [ ] 3. `lib/history.ts`: `prevSets(exercise,gymId,workouts)`, `prefill(items,…)`, `setValid(set,measure)`, `planDiffers(plan,workout)`.
-- [ ] 4. `lib/stats.ts`: `newRecords`, `bestRecords`, `exerciseSeries`, `weekly`, `muscleSets`.
-- [ ] 5. `lib/hevy.ts`: `parseCsv`, `parseHevy(text)`, `buildImport(parsed,mapping,gyms)`; `lib/backup.ts`: `parseBackup(text)`, `makeBackup()`, `restoreBackup(b)`.
-- [ ] 6. Ekrany: trening, plany, historia, postępy, ćwiczenia, ustawienia.
-- [ ] 7. PWA, ikony, e2e (główna ścieżka, siłownie, przeładowanie, import, kopia, offline), wdrożenie na GitHub Pages.
+- [x] 1. Szkielet, typy (`types.ts`), katalog (`catalog.ts`). Test: unikalne id i nazwy angielskie, co najmniej 120 ćwiczeń bez SBL, partie pomocnicze tylko z listy ciężkich.
+- [x] 2. `lib/calc.ts`: `e1rm(kg,reps)`, `setVolume(set,measure)`, `plates(target,bar,plates)`, `warmup(work,bar,steps)`, `weekStart(ts)`, `parseNum(text)`.
+- [x] 3. `lib/history.ts`: `prevSets(exercise,gymId,workouts)`, `prefill(items,…)`, `setValid(set,measure)`, `planDiffers(plan,workout)`.
+- [x] 4. `lib/stats.ts`: `newRecords`, `bestRecords`, `exerciseSeries`, `weekly`, `muscleSets`.
+- [x] 5. `lib/hevy.ts`: `parseCsv`, `parseHevy(text)`, `buildImport(parsed,mapping,gyms)`; `lib/backup.ts`: `parseBackup(text)`, `makeBackup()`, `restoreBackup(b)`.
+- [x] 6. Ekrany: trening, plany, historia, postępy, ćwiczenia, ustawienia.
+- [x] 7. PWA, ikony, e2e (główna ścieżka, siłownie, przeładowanie, import, kopia, offline), wdrożenie na GitHub Pages.
