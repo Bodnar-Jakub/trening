@@ -1,75 +1,118 @@
 import { L, locale } from '../lib/i18n';
-import { useMemo, useState } from 'react';
-import { startWorkout, toPlanItems } from '../actions';
+import { useMemo, useRef, useState } from 'react';
+import { begin, toPlanItems } from '../actions';
 import { db } from '../db';
-import { date, duration, num, plural, setMark, setText, time } from '../lib/format';
+import { date, duration, fold, num, plural, setMark, setText, shortDate, time } from '../lib/format';
 import { setValid } from '../lib/history';
 import { newRecords, recordHistory, workoutSets, workoutVolume } from '../lib/stats';
 import { go, useGuard } from '../router';
 import { useActive, useData } from '../store';
 import { uid, type Workout } from '../types';
 import { Items } from '../ui/Items';
-import { Figure } from '../ui/Figure';
+import { Figure, Figures } from '../ui/Figure';
 import { Empty, Field, Header, Icon, NumInput, TextArea } from '../ui/kit';
 import { GymPicker, Records } from './Workout';
 
 const monthKey = (t: number) => { const d = new Date(t); return d.getFullYear() * 12 + d.getMonth(); };
 const monthName = (k: number) => new Date(Math.floor(k / 12), k % 12, 1).toLocaleDateString(locale(), { month: 'long', year: 'numeric' });
 
+const dayKey = (t: number) => new Date(t).toDateString();
+
 export function HistoryScreen() {
-  const { workouts, exs, gymName, gyms } = useData();
-  const [month, setMonth] = useState(() => monthKey(Date.now()));
+  const d = useData();
+  const { workouts, exs, gymName, gyms } = d;
+  const active = useActive();
+  const now = monthKey(Date.now());
+  const [month, setMonth] = useState(now);
   const [gym, setGym] = useState('');
+  const [day, setDay] = useState('');
+  const [q, setQ] = useState<string | null>(null);
   const [limit, setLimit] = useState(30);
-  const list = gym ? workouts.filter((w) => (w.gymId ?? '-') === gym) : workouts;
+  const touch = useRef(0);
+  const back = useRef(false);
+  const words = fold(q ?? '').split(/\s+/).filter(Boolean);
+  const atGym = gym ? workouts.filter((w) => (w.gymId ?? '-') === gym) : workouts;
+  // Szukanie obejmuje całą historię; bez niego lista zaczyna się od miesiąca z kalendarza.
+  const list = words.length
+    ? atGym.filter((w) => { const text = fold([w.name, w.notes, gymName(w.gymId), ...w.items.flatMap((i) => { const e = exs.get(i.exerciseId); return e ? [e.name, e.en ?? ''] : []; })].join(' ')); return words.every((x) => text.includes(x)); })
+    : atGym.filter((w) => (day ? dayKey(w.start) === day : monthKey(w.start) <= month));
   const shown = list.slice(0, limit);
   const records = useMemo(() => recordHistory(workouts, exs), [workouts, exs]);
-  const byDay = useMemo(() => {
-    const m = new Map<number, Workout>();
-    for (const w of list) if (monthKey(w.start) === month) m.set(new Date(w.start).getDate(), w);
-    return m;
-  }, [workouts, gym, month]);
+  const inMonth = atGym.filter((w) => monthKey(w.start) === month);
+  const byDay = new Map<number, Workout[]>();
+  for (const w of inMonth) { const n = new Date(w.start).getDate(); byDay.set(n, [...(byDay.get(n) ?? []), w]); }
   const first = new Date(Math.floor(month / 12), month % 12, 1);
   const days = new Date(Math.floor(month / 12), (month % 12) + 1, 0).getDate();
-  const today = monthKey(Date.now()) === month ? new Date().getDate() : 0;
+  const today = now === month ? new Date().getDate() : 0;
+  const won = inMonth.reduce((n, w) => n + (records.get(w.id)?.length ?? 0), 0);
+  const show = (m: number) => { if (m > now) return; back.current = m < month; setDay(''); setMonth(m); };
   return (
     <>
-      <Header title={L('History', 'Historia')} />
-      <main>
-        <section className="card cal">
-          <div className="cal-head">
-            <button className="icon" aria-label={L('Previous month', 'Poprzedni miesiąc')} onClick={() => setMonth(month - 1)}><Icon name="back" /></button>
-            <b>{monthName(month)}</b>
-            <button className="icon" aria-label={L('Next month', 'Następny miesiąc')} onClick={() => setMonth(month + 1)}><Icon name="next" /></button>
-          </div>
-          <div className="cal-grid">
-            {L(['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'], ['pn', 'wt', 'śr', 'cz', 'pt', 'sb', 'nd']).map((x) => <small key={x}>{x}</small>)}
-            {Array.from({ length: days }, (_, i) => i + 1).map((n) => {
-              const w = byDay.get(n);
-              const style = n === 1 ? { gridColumnStart: ((first.getDay() + 6) % 7) + 1 } : undefined;
-              return w
-                ? <a key={n} style={style} href={`#/history/${w.id}`} aria-label={`${n}, ${w.name}`}>{n}</a>
-                : <span key={n} style={style} className={n === today ? 'today' : ''}>{n}</span>;
-            })}
-          </div>
-        </section>
-        {gyms.length > 0 && workouts.length > 0 && (
-          <select aria-label={L('Gym', 'Siłownia')} value={gym} onChange={(e) => setGym(e.target.value)}>
-            <option value="">{L('All gyms', 'Wszystkie siłownie')}</option>
-            {gyms.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-            <option value="-">{L('No gym', 'Bez siłowni')}</option>
-          </select>
+      <Header title={L('History', 'Historia')} sub={<small className="sub">{plural(workouts.length, 'workout', 'workouts', 'trening', 'treningi', 'treningów')}</small>}>
+        {workouts.length > 0 && <button className="icon" aria-label={q === null ? L('Search history', 'Szukaj w historii') : L('Close search', 'Zamknij szukanie')} aria-expanded={q !== null} onClick={() => setQ(q === null ? '' : null)}><Icon name={q === null ? 'search' : 'close'} /></button>}
+      </Header>
+      <main className="enter">
+        {q !== null && <div className="search"><Icon name="search" size={18} /><input type="search" autoFocus placeholder={L('Workout, exercise, gym or note', 'Trening, ćwiczenie, siłownia lub notatka')} aria-label={L('Search workouts', 'Szukaj treningu')} value={q} onChange={(e) => setQ(e.target.value)} /></div>}
+        {!words.length && (
+          <section className="card cal" onTouchStart={(e) => { touch.current = e.touches[0].clientX; }} onTouchEnd={(e) => { const dx = e.changedTouches[0].clientX - touch.current; if (Math.abs(dx) > 60) show(month + (dx < 0 ? 1 : -1)); }}>
+            <div className="cal-head">
+              <button className="icon" aria-label={L('Previous month', 'Poprzedni miesiąc')} onClick={() => show(month - 1)}><Icon name="back" /></button>
+              <b>{monthName(month)}</b>
+              <button className="icon" aria-label={L('Next month', 'Następny miesiąc')} disabled={month >= now} onClick={() => show(month + 1)}><Icon name="next" /></button>
+            </div>
+            <div key={month} className={back.current ? 'slide back' : 'slide'}>
+              <div className="cal-grid">
+                {L(['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'], ['pn', 'wt', 'śr', 'cz', 'pt', 'sb', 'nd']).map((x) => <small key={x}>{x}</small>)}
+                {Array.from({ length: days }, (_, i) => i + 1).map((n) => {
+                  const ws = byDay.get(n);
+                  const style = n === 1 ? { gridColumnStart: ((first.getDay() + 6) % 7) + 1 } : undefined;
+                  const cls = `${n === today ? 'today' : ''}${ws?.some((w) => records.has(w.id)) ? ' pr' : ''}`;
+                  if (!ws) return <span key={n} style={style} className={n > today && month === now ? 'later' : cls}>{n}</span>;
+                  if (ws.length === 1) return <a key={n} style={style} className={cls} href={`#/history/${ws[0].id}`} aria-label={`${n}, ${ws[0].name}`}>{n}</a>;
+                  const key = dayKey(ws[0].start);
+                  return <button key={n} style={style} className={cls} aria-pressed={day === key} aria-label={`${n}, ${plural(ws.length, 'workout', 'workouts', 'trening', 'treningi', 'treningów')}`} onClick={() => setDay(day === key ? '' : key)}>{n}<sup>{ws.length}</sup></button>;
+                })}
+              </div>
+              <div className="stats four month">
+                <div><b>{inMonth.length}</b><small>{plural(inMonth.length, 'workout', 'workouts', 'trening', 'treningi', 'treningów').replace(/^\S+ /, '')}</small></div>
+                <div><b>{duration(inMonth.reduce((n, w) => n + w.end - w.start, 0))}</b><small>{L('time', 'czas')}</small></div>
+                <div><b>{num(inMonth.reduce((n, w) => n + workoutVolume(w, exs), 0) / 1000, 1)} t</b><small>{L('volume', 'objętość')}</small></div>
+                <div className="gold"><b><Icon name="trophy" size={18} />{won}</b><small>{plural(won, 'record', 'records', 'rekord', 'rekordy', 'rekordów').replace(/^\S+ /, '')}</small></div>
+              </div>
+            </div>
+          </section>
         )}
-        {!list.length && <Empty title={L('No workouts', 'Brak treningów')}>{gym ? L('You have no workouts saved at this gym.', 'Na tej siłowni nie masz zapisanych treningów.') : L('Finished workouts will appear here. You can import your Hevy history in Settings.', 'Tu pojawią się zakończone treningi. Historię z Hevy wczytasz w ustawieniach.')}</Empty>}
+        <div className="bar-row">
+          {gyms.length > 0 && workouts.length > 0 && (
+            <select aria-label={L('Gym', 'Siłownia')} value={gym} onChange={(e) => setGym(e.target.value)}>
+              <option value="">{L('All gyms', 'Wszystkie siłownie')}</option>
+              {gyms.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+              <option value="-">{L('No gym', 'Bez siłowni')}</option>
+            </select>
+          )}
+          {month !== now && !words.length && <button className="chip" onClick={() => { show(now); }}><Icon name="history" size={16} />{L('Back to today', 'Wróć do dziś')}</button>}
+          {day && !words.length && <button className="chip" onClick={() => setDay('')}><Icon name="close" size={16} />{shortDate(new Date(day).getTime())}</button>}
+        </div>
+        {!list.length && <Empty title={L('No workouts', 'Brak treningów')}>{words.length ? L('Nothing matches your search.', 'Nic nie pasuje do wyszukiwania.') : gym ? L('You have no workouts saved at this gym.', 'Na tej siłowni nie masz zapisanych treningów.') : workouts.length ? L('Nothing saved in this period.', 'W tym okresie nic nie zapisano.') : L('Finished workouts will appear here. You can import your Hevy history in Settings.', 'Tu pojawią się zakończone treningi. Historię z Hevy wczytasz w ustawieniach.')}</Empty>}
         {shown.map((w, i) => (
           <div key={w.id}>
             {(!i || monthKey(shown[i - 1].start) !== monthKey(w.start)) && <h2 className="section">{monthName(monthKey(w.start))}</h2>}
-            <a className="card session" href={`#/history/${w.id}`}>
-              <span className="named"><b>{w.name}</b>{records.has(w.id) && <span className="gold"><Icon name="trophy" size={16} />{plural(records.get(w.id)!.length, 'record', 'records', 'rekord', 'rekordy', 'rekordów')}</span>}</span>
-              <small>{date(w.start)} · {gymName(w.gymId)}</small>
+            <article className="card session">
+              <a className="cover" href={`#/history/${w.id}`} aria-label={`${w.name}, ${date(w.start)}`} />
+              <div className="named">
+                <span className="tile"><b>{new Date(w.start).getDate()}</b><small>{new Date(w.start).toLocaleDateString(locale(), { weekday: 'short' }).replace('.', '')}</small></span>
+                <span><b>{w.name}</b><small>{dayKey(w.start) === dayKey(Date.now()) ? `${L('Today', 'Dziś')}, ` : ''}{time(w.start)} · {gymName(w.gymId)}</small></span>
+                <button className="icon round" aria-label={`${L('Repeat', 'Powtórz')} ${w.name}`} onClick={() => begin(d, active, d.settings.lastGymId ?? w.gymId, w)}><Icon name="repeat" size={20} /></button>
+              </div>
+              <Figures exs={w.items.map((x) => exs.get(x.exerciseId))} />
               <p>{w.items.map((x) => `${x.sets.length} × ${exs.get(x.exerciseId)?.name ?? '?'}`).join(', ')}</p>
-              <small>{duration(w.end - w.start)} · {plural(workoutSets(w), 'working set', 'working sets', 'seria robocza', 'serie robocze', 'serii roboczych')} · {num(workoutVolume(w, exs), 0)} kg</small>
-            </a>
+              <div className="meta">
+                <span><Icon name="clock" size={16} />{duration(w.end - w.start)}</span>
+                <span><Icon name="check" size={16} />{plural(workoutSets(w), 'set', 'sets', 'seria', 'serie', 'serii')}</span>
+                <span><Icon name="weight" size={16} />{num(workoutVolume(w, exs), 0)} kg</span>
+                {records.has(w.id) && <span className="gold"><Icon name="trophy" size={16} />{plural(records.get(w.id)!.length, 'record', 'records', 'rekord', 'rekordy', 'rekordów')}</span>}
+              </div>
+            </article>
           </div>
         ))}
         {list.length > limit && <button className="secondary" onClick={() => setLimit(limit + 50)}>{L('Show older', 'Pokaż starsze')}</button>}
@@ -113,11 +156,7 @@ export function SessionScreen({ id }: { id: string }) {
             </section>
           );
         })}
-        <button className="primary" onClick={async () => {
-          if (active && !confirm(L('Another workout is in progress. Discard it and start a new one?', 'Trwa już inny trening. Odrzucić go i zacząć nowy?'))) return;
-          await startWorkout(d, d.settings.lastGymId ?? w.gymId, { name: w.name, items: w.items, planId: d.plans.some((p) => p.id === w.planId) ? w.planId : undefined });
-          go('active');
-        }}>{L('Repeat this workout', 'Powtórz ten trening')}</button>
+        <button className="primary" onClick={() => begin(d, active, d.settings.lastGymId ?? w.gymId, w)}>{L('Repeat this workout', 'Powtórz ten trening')}</button>
         <button className="secondary" onClick={async () => {
           const plan = uid();
           await db.plans.put({ id: plan, name: w.name, folder: '', order: Date.now(), notes: '', items: toPlanItems(w.items) });

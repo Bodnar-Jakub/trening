@@ -141,3 +141,9 @@ Powód: maszyny na różnych siłowniach mają różne profile oporu, więc ten 
 ## Dla budującego
 
 Wygląd szczegółowy, nazwy w kodzie, skład listy ćwiczeń i struktura tabel, o ile spełniają powyższe zasady.
+
+## Zakładki Trening i Historia
+
+- **Trening:** karta tygodnia (dni z treningiem, cel do zmiany, passa tygodni), pusty trening i powtórka ostatniego, karty planów z rysunkami ćwiczeń, typowym czasem i rozwijaną listą z ostatnim wynikiem. „Teraz kolej na” wskazuje plan po ostatnio wykonanym w tym samym folderze.
+- **Historia:** kalendarz (przesuwanie palcem, złota kropka = rekord, liczba = kilka treningów jednego dnia) z podsumowaniem miesiąca, szukanie w całej historii, powtórzenie treningu prosto z listy. Lista zaczyna się od miesiąca pokazanego w kalendarzu.
+- Animacje są krótkie i wyłączają się przy systemowym ograniczeniu ruchu.

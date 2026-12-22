@@ -115,7 +115,7 @@ export function Columns({ data, label, fmt, fmtT }: { data: { t: number; value: 
             {data.map((d, i) => {
               if (!d.value) return null;
               const x0 = PAD + slot * i + (slot - bw) / 2, h = H - BOTTOM - y(d.value), r = Math.min(4, bw / 2, h);
-              return <path key={d.t} fill="var(--mark)" opacity={hit === null || hit === i ? 1 : 0.5}
+              return <path key={d.t} className="grow" fill="var(--mark)" opacity={hit === null || hit === i ? 1 : 0.5}
                 d={`M${x0},${H - BOTTOM}v${-(h - r)}q0,${-r} ${r},${-r}h${bw - 2 * r}q${r},0 ${r},${r}v${h - r}z`} />;
             })}
             <text x={PAD} y={H - 4}>{fmtT(data[0].t)}</text>

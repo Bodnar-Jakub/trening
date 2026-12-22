@@ -1,8 +1,8 @@
-import { getLang, L } from '../lib/i18n';
+import { L } from '../lib/i18n';
 import { useMemo, useState } from 'react';
-import { finishWorkout, freshItem, refill, startWorkout } from '../actions';
+import { finishWorkout, freshItem, refill } from '../actions';
 import { db, patchSettings } from '../db';
-import { clock, duration, num, plural, shortDate } from '../lib/format';
+import { clock, duration, num, plural } from '../lib/format';
 import { lastSetAt, planDiffers } from '../lib/history';
 import { freshRecords, KINDS, newRecords, recordValue, workoutSets, workoutVolume, type NewRecord } from '../lib/stats';
 import { go, useGuard } from '../router';
@@ -12,7 +12,7 @@ import { Figure } from '../ui/Figure';
 import { Items } from '../ui/Items';
 import { Reward } from '../ui/Reward';
 import { Chips, Empty, Field, Header, Icon, NumInput, Sheet, TextArea } from '../ui/kit';
-import { BackupNudge, GymSheet } from './Settings';
+import { GymSheet } from './Settings';
 
 export function GymPicker({ value, onChange }: { value?: string; onChange: (id: string | undefined) => void }) {
   const { gyms } = useData();
@@ -26,76 +26,6 @@ export function GymPicker({ value, onChange }: { value?: string; onChange: (id: 
       </div>
       {adding && <GymSheet onClose={() => setAdding(false)} onSaved={onChange} />}
     </div>
-  );
-}
-
-export function StartScreen() {
-  const d = useData();
-  const active = useActive();
-  const known = d.gyms.some((g) => g.id === d.settings.lastGymId && !g.hidden);
-  const visible = d.gyms.filter((g) => !g.hidden);
-  const gymId = known ? d.settings.lastGymId : visible.length === 1 ? visible[0].id : undefined;
-  const [menu, setMenu] = useState<Plan | null>(null);
-  const start = async (p?: Plan) => {
-    if (active && !confirm(L('Another workout is in progress. Discard it and start a new one?', 'Trwa już inny trening. Odrzucić go i zacząć nowy?'))) return;
-    await startWorkout(d, gymId, p && { name: p.name, items: p.items, planId: p.id });
-    go('active');
-  };
-  const folders = [...new Set(d.plans.map((p) => p.folder))].sort((a, b) => (a === '' ? 1 : b === '' ? -1 : a.localeCompare(b, getLang())));
-  return (
-    <>
-      <Header title={L('Workout', 'Trening')}><a className="icon" href="#/settings" aria-label={L('Settings', 'Ustawienia')}><Icon name="gear" /></a></Header>
-      <main>
-        <BackupNudge />
-        {active && <button className="resume carbon" onClick={() => go('active')}><span><b>{active.name || L('Workout', 'Trening')}</b><small>{L('Workout in progress', 'Trening w toku')}</small></span><span>{L('Resume', 'Wróć')}</span></button>}
-        <h2 className="section">{L('Where are you training today?', 'Gdzie dziś ćwiczysz?')}</h2>
-        <GymPicker value={gymId} onChange={(id) => patchSettings({ lastGymId: id })} />
-        {!visible.length && <p className="hint">{L('Add your gyms so results from different machines stay separate.', 'Dodaj siłownie, żeby wyniki z różnych maszyn się nie mieszały.')}</p>}
-        <button className={d.plans.length ? 'secondary' : 'primary'} onClick={() => start()}>{L('Empty workout', 'Pusty trening')}</button>
-        <div className="section-row"><h2 className="section">{L('Plans', 'Plany')}</h2><button className="link" onClick={() => go('plan/new')}><Icon name="plus" size={18} /> {L('New plan', 'Nowy plan')}</button></div>
-        {!d.plans.length && <Empty title={L('No plans yet', 'Nie masz jeszcze planów')}>{L('Build a plan, or save any workout from your history as one.', 'Ułóż plan albo zapisz jako plan dowolny trening z historii.')}</Empty>}
-        {folders.map((f) => (
-          <details key={f} open className="folder">
-            {/* Bez <summary> przeglądarka wstawia własny napis, więc przy jednej grupie jest ukryty. */}
-            <summary hidden={!f && folders.length === 1}>{f || L('No folder', 'Bez folderu')}</summary>
-            {d.plans.filter((p) => p.folder === f).map((p) => {
-              const last = d.workouts.find((w) => w.planId === p.id);
-              return (
-                <article key={p.id} className="card plan">
-                  <div className="item-head"><div><b>{p.name}</b><small>{last ? `${L('Last done', 'Ostatnio')} ${shortDate(last.start)}${last.gymId ? `, ${d.gymName(last.gymId)}` : ''}` : L('Not done yet', 'Jeszcze niewykonany')}</small></div>
-                    <button className="icon" aria-label={`${L('Plan options:', 'Opcje planu')} ${p.name}`} onClick={() => setMenu(p)}><Icon name="more" /></button></div>
-                  <p>{p.items.map((i) => `${i.sets.length} × ${d.exs.get(i.exerciseId)?.name ?? '?'}`).join(', ') || L('No exercises in this plan', 'Plan bez ćwiczeń')}</p>
-                  <button className="primary" onClick={() => start(p)}>{L('Start', 'Zacznij')}</button>
-                </article>
-              );
-            })}
-          </details>
-        ))}
-      </main>
-      {menu && <PlanMenu plan={menu} onClose={() => setMenu(null)} />}
-    </>
-  );
-}
-
-function PlanMenu({ plan, onClose }: { plan: Plan; onClose: () => void }) {
-  const { plans } = useData();
-  const peers = plans.filter((p) => p.folder === plan.folder);
-  const at = peers.findIndex((p) => p.id === plan.id);
-  const swap = async (d: number) => {
-    const order = [...peers];
-    [order[at], order[at + d]] = [order[at + d], order[at]];
-    const slots = peers.map((p) => p.order).sort((a, b) => a - b);
-    await db.plans.bulkPut(order.map((p, i) => ({ ...p, order: slots[i] })));
-  };
-  return (
-    <Sheet title={plan.name} onClose={onClose}>
-      <div className="menu">
-        <button onClick={() => go(`plan/${plan.id}`)}>{L('Edit', 'Edytuj')}</button>
-        <div className="pair"><button disabled={at <= 0} onClick={() => swap(-1)}>{L('Move up', 'Przesuń wyżej')}</button><button disabled={at === peers.length - 1} onClick={() => swap(1)}>{L('Move down', 'Przesuń niżej')}</button></div>
-        <button onClick={async () => { await db.plans.put({ ...plan, id: uid(), name: `${plan.name} (${L('copy', 'kopia')})`, order: Date.now() }); onClose(); }}>{L('Duplicate', 'Duplikuj')}</button>
-        <button className="danger" onClick={async () => { if (confirm(L(`Delete plan “${plan.name}”? Your workout history will stay.`, `Usunąć plan „${plan.name}”? Historia treningów zostanie.`))) { await db.plans.delete(plan.id); onClose(); } }}>{L('Delete', 'Usuń')}</button>
-      </div>
-    </Sheet>
   );
 }
 

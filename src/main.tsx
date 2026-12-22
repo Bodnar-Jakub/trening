@@ -1,12 +1,13 @@
 import { L } from './lib/i18n';
-import { Component, StrictMode, useEffect, useState, type ReactNode } from 'react';
+import { Component, StrictMode, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import { useRoute } from './router';
 import { HistoryScreen, SessionScreen } from './screens/History';
 import { ExerciseScreen, ExercisesScreen, ProgressScreen } from './screens/Progress';
 import { ImportScreen, SettingsScreen } from './screens/Settings';
-import { ActiveScreen, PlanScreen, StartScreen } from './screens/Workout';
+import { ActiveScreen, PlanScreen } from './screens/Workout';
+import { StartScreen } from './screens/Start';
 import { DataProvider, loadActive, useActive, useData, useNow } from './store';
 import { clock } from './lib/format';
 import { Icon } from './ui/kit';
@@ -46,7 +47,7 @@ function App() {
       {!focus && (
         <nav className="tabs weave">
           {active && page !== '' && <ActiveBar />}
-          <div>{tabs().map(([p, label, icon]) => <a key={p} href={`#/${p}`} aria-current={page === p ? 'page' : undefined}><Icon name={icon} /><span>{label}</span></a>)}</div>
+          <div style={{ '--at': tabs().findIndex(([p]) => p === page) } as CSSProperties} data-none={!tabs().some(([p]) => p === page) || undefined}>{tabs().map(([p, label, icon]) => <a key={p} href={`#/${p}`} aria-current={page === p ? 'page' : undefined}><Icon name={icon} /><span>{label}</span></a>)}</div>
         </nav>
       )}
     </>

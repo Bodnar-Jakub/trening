@@ -1,6 +1,7 @@
 import { L } from './lib/i18n';
 import { db, patchSettings } from './db';
 import { matchSet, prefillItem, prevSets, setValid } from './lib/history';
+import { go } from './router';
 import { setActive, type Data } from './store';
 import { uid, type ActiveWorkout, type Exercise, type Item, type Plan, type SetRow, type Workout } from './types';
 
@@ -86,4 +87,11 @@ export function toggleDone(item: Item, setId: string, ex: Exercise): Item {
       return !cur.done && i > at && same && !s.done && s.auto && s.kg === undefined ? { ...s, kg: cur.kg } : s;
     }),
   };
+}
+
+/** Zaczyna trening (pusty, z planu albo jako powtórkę) i otwiera go. Pyta, jeśli inny jest w toku. */
+export async function begin(d: Data, active: ActiveWorkout | undefined, gymId: string | undefined, from?: { name: string; items: Item[]; planId?: string }) {
+  if (active && !confirm(L('Another workout is in progress. Discard it and start a new one?', 'Trwa już inny trening. Odrzucić go i zacząć nowy?'))) return;
+  await startWorkout(d, gymId, from && { name: from.name, items: from.items, planId: d.plans.some((p) => p.id === from.planId) ? from.planId : undefined });
+  go('active');
 }

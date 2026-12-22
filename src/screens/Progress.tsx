@@ -1,7 +1,7 @@
 import { L } from '../lib/i18n';
 import { useMemo, useState } from 'react';
 import { addWeeks, weekStart } from '../lib/calc';
-import { clock, date, fullDate, num, plural, setText, shortDate } from '../lib/format';
+import { clock, date, duration, fullDate, num, plural, setText, shortDate } from '../lib/format';
 import { bestRecords, exerciseSeries, KINDS, kindsFor, muscleSets, recordHistory, recordValue, weekly, type Kind } from '../lib/stats';
 import { go } from '../router';
 import { useActive, useData } from '../store';
@@ -49,14 +49,15 @@ export function ProgressScreen() {
       .filter((r) => r.n || r.avg >= 0.05);
   }, [workouts, exs, week, range]);
   const history = useMemo(() => recordHistory(workouts, exs), [workouts, exs]);
-  const won = workouts.filter((w) => w.start >= from && (!gym || (w.gymId ?? NONE) === gym)).flatMap((w) => (history.get(w.id) ?? []).map((r) => ({ ...r, w })));
+  const ranged = workouts.filter((w) => w.start >= from && (!gym || (w.gymId ?? NONE) === gym));
+  const won = ranged.flatMap((w) => (history.get(w.id) ?? []).map((r) => ({ ...r, w })));
   const top = Math.max(1, ...muscles.map((r) => r.n));
   const total = weeks.reduce((n, w) => n + w.count, 0);
   if (!workouts.length) return <><Header title={L('Progress', 'Postępy')} /><main><Empty title={L('Nothing to show yet', 'Jeszcze nie ma czego pokazać')}>{L('Finish your first workout or import your Hevy history in Settings.', 'Zakończ pierwszy trening albo wczytaj historię z Hevy w ustawieniach.')}</Empty></main></>;
   return (
     <>
-      <Header title={L('Progress', 'Postępy')} />
-      <main>
+      <Header title={L('Progress', 'Postępy')} sub={<small className="sub">{L('Since', 'Od')} {fullDate(first)}</small>} />
+      <main className="enter">
         <Chips label={L('Range', 'Zakres')} value={range} onChange={setRange} options={ranges()} />
         {gyms.length > 1 && (
           <select aria-label={L('Gym', 'Siłownia')} value={gym} onChange={(e) => setGym(e.target.value)}>
@@ -65,6 +66,11 @@ export function ProgressScreen() {
             <option value={NONE}>{L('No gym', 'Bez siłowni')}</option>
           </select>
         )}
+        <section className="card stats">
+          <div><b>{ranged.length}</b><small>{plural(ranged.length, 'workout', 'workouts', 'trening', 'treningi', 'treningów').replace(/^\S+ /, '')}</small></div>
+          <div><b>{duration(ranged.reduce((n, w) => n + w.end - w.start, 0))}</b><small>{L('time', 'czas')}</small></div>
+          <div><b>{num(weeks.reduce((n, w) => n + w.volume, 0) / 1000, 1)} t</b><small>{L('volume', 'objętość')}</small></div>
+        </section>
         <section className="card">
           <h2>{L('Records', 'Rekordy')}</h2>
           <p className="total gold"><Icon name="trophy" size={30} /><b>{won.length}</b><small>{plural(won.length, 'record in this range', 'records in this range', 'rekord w tym zakresie', 'rekordy w tym zakresie', 'rekordów w tym zakresie').replace(/^\S+ /, '')}</small></p>
@@ -107,11 +113,21 @@ export function ProgressScreen() {
 }
 
 export function ExercisesScreen() {
+  const { exercises, workouts, exs } = useData();
+  const recent = [...new Set(workouts.slice(0, 20).flatMap((w) => w.items.map((i) => i.exerciseId)))].flatMap((id) => exs.get(id) ?? []).slice(0, 10);
+  const count = exercises.filter((e) => !e.hidden).length;
   const [creating, setCreating] = useState(false);
   return (
     <>
-      <Header title={L('Exercises', 'Ćwiczenia')}><button className="icon" aria-label={L('Custom exercise', 'Własne ćwiczenie')} onClick={() => setCreating(true)}><Icon name="plus" /></button></Header>
-      <main><ExerciseList showHidden onPick={(e) => go(`exercises/${e.id}`)} /></main>
+      <Header title={L('Exercises', 'Ćwiczenia')} sub={<small className="sub">{plural(count, 'exercise', 'exercises', 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')}</small>}><button className="icon" aria-label={L('Custom exercise', 'Własne ćwiczenie')} onClick={() => setCreating(true)}><Icon name="plus" /></button></Header>
+      <main className="enter">
+        {recent.length > 0 && (
+          <section className="recent-box">
+            <h2 className="section">{L('Recently trained', 'Ostatnio trenowane')}</h2>
+            <div className="recent">{recent.map((e) => <a key={e.id} href={`#/exercises/${e.id}`}><Figure ex={e} size={64} /><small>{e.name}</small></a>)}</div>
+          </section>
+        )}
+        <ExerciseList showHidden onPick={(e) => go(`exercises/${e.id}`)} /></main>
       {creating && <ExerciseForm onClose={() => setCreating(false)} />}
     </>
   );

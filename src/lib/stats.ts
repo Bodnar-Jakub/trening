@@ -1,6 +1,6 @@
 import { clock, num } from './format';
 import { L } from './i18n';
-import type { Exercise, Muscle, SetRow, Workout } from '../types';
+import type { Exercise, Muscle, Plan, SetRow, Workout } from '../types';
 import { addWeeks, e1rm, setVolume, weekStart } from './calc';
 
 export type Kind = 'kg' | 'e1rm' | 'volume' | 'reps' | 'sec' | 'assist';
@@ -159,4 +159,31 @@ export function muscleSets(workouts: Workout[], exs: ExMap, week: number) {
     }
   }
   return out;
+}
+
+/** Ile tygodni z rzędu był trening. Bieżący tydzień jeszcze bez treningu nie przerywa passy. */
+export function weekStreak(workouts: Workout[], now: number) {
+  const weeks = new Set(workouts.map((w) => weekStart(w.start)));
+  let wk = weekStart(now), n = 0;
+  if (!weeks.has(wk)) wk = addWeeks(wk, -1);
+  for (; weeks.has(wk); wk = addWeeks(wk, -1)) n++;
+  return n;
+}
+
+/** Plan, na który teraz kolej: następny po ostatnio wykonanym w tym samym folderze. */
+export function nextPlan(plans: Plan[], workouts: Workout[]): Plan | undefined {
+  if (plans.length < 2) return undefined;
+  const ids = new Map(plans.map((p) => [p.id, p]));
+  let last: Workout | undefined;
+  for (const w of workouts) if (w.planId && ids.has(w.planId) && w.start > (last?.start ?? 0)) last = w;
+  if (!last) return undefined;
+  const done = ids.get(last.planId!)!;
+  const group = plans.filter((p) => p.folder === done.folder);
+  return group.length > 1 ? group[(group.indexOf(done) + 1) % group.length] : undefined;
+}
+
+/** Typowy czas planu: mediana pięciu ostatnich wykonań. */
+export function usualTime(planId: string, workouts: Workout[]): number | undefined {
+  const t = workouts.filter((w) => w.planId === planId).sort((a, b) => b.start - a.start).slice(0, 5).map((w) => w.end - w.start).sort((a, b) => a - b);
+  return t.length ? t[Math.floor(t.length / 2)] : undefined;
 }

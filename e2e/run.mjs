@@ -343,6 +343,57 @@ const tests = {
     if (SHOTS) await p.screenshot({ path: `${SHOTS}/postepy-jasne.png`, fullPage: true });
   },
 
+  async zakladki(p) {
+    await p.getByRole('button', { name: 'Pusty trening' }).click();
+    await addExercise(p, LEG, BENCH);
+    await doSet(p, LEG, 1, 60, 10);
+    await doSet(p, BENCH, 1, 80, 8);
+    await finish(p);
+    await p.getByRole('button', { name: 'Zapisz jako plan' }).click();
+    await p.getByRole('button', { name: 'Zapisz', exact: true }).click();
+    await p.getByRole('button', { name: 'Cel tygodnia: 1 z 3. Zmień' }).click();
+    await p.getByRole('dialog').getByRole('button', { name: '1', exact: true }).click();
+    await p.getByText('Cel osiągnięty!').waitFor();
+    await p.getByRole('button', { name: /^Ćwiczenia w planie/ }).click();
+    await p.getByText('1 seria · ostatnio 80 kg × 8').or(p.getByText('1 seria · ostatnio 80 × 8')).waitFor();
+    if (SHOTS) await p.waitForTimeout(700), await p.screenshot({ path: `${SHOTS}/start.png`, fullPage: true });
+    const bar = await p.locator('.tabs').evaluate((t) => innerHeight - t.getBoundingClientRect().bottom);
+    assert.equal(bar, 0, 'pasek zakładek przylega do dołu');
+    const heads = [];
+    for (const path of ['', 'history', 'progress', 'exercises']) { await p.goto(`${URL}#/${path}`); await p.locator('main.enter').waitFor(); heads.push(await p.locator('header').evaluate((h) => h.offsetHeight)); }
+    assert.equal(new Set(heads).size, 1, `równe nagłówki: ${heads}`);
+    await p.goto(`${URL}#/`);
+    await p.getByRole('button', { name: 'Powtórz ostatni' }).click();
+    await shows(card(p, BENCH).getByLabel('Seria 1, kg'), '80');
+    await doSet(p, BENCH, 1);
+    await finish(p);
+    await p.goto(`${URL}#/history`);
+    await p.locator('.session').nth(1).waitFor();
+    // Dwa treningi jednego dnia: dzień w kalendarzu filtruje listę.
+    await p.locator('.cal-grid').getByRole('button', { name: /2 treningi$/ }).click();
+    assert.equal(await p.locator('.session').count(), 2);
+    await p.getByRole('button', { name: 'Poprzedni miesiąc' }).click();
+    await p.getByText('W tym okresie nic nie zapisano.').waitFor();
+    await p.getByRole('button', { name: 'Wróć do dziś' }).click();
+    await p.locator('.session').nth(1).waitFor();
+    await p.getByRole('button', { name: 'Szukaj w historii' }).click();
+    await p.getByLabel('Szukaj treningu').fill('prostowanie');
+    await p.waitForFunction(() => document.querySelectorAll('.session').length === 1);
+    await p.getByLabel('Szukaj treningu').fill('nie ma takiego');
+    await p.getByText('Nic nie pasuje do wyszukiwania.').waitFor();
+    await p.getByRole('button', { name: 'Zamknij szukanie' }).click();
+    await p.setViewportSize({ width: 320, height: 640 });
+    for (const path of ['', 'history', 'progress', 'exercises']) {
+      await p.goto(`${URL}#/${path}`); await p.locator('main.enter').waitFor();
+      await p.waitForTimeout(550);
+      const out = await p.evaluate(() => [...document.querySelectorAll('main .card')].filter((c) => c.getBoundingClientRect().right > innerWidth).length + Math.max(0, document.documentElement.scrollWidth - innerWidth));
+      assert.equal(out, 0, `karty mieszczą się na „${path}”`);
+    }
+    await p.goto(`${URL}#/history`);
+    await p.locator('.session').first().getByRole('button', { name: /^Powtórz/ }).click();
+    await card(p, BENCH).waitFor();
+  },
+
   async offlineIUklad(p, ctx) {
     await p.evaluate(() => navigator.serviceWorker.ready);
     await p.reload();

@@ -52,3 +52,10 @@ export const Figure = memo(function Figure({ ex, size = 54 }: { ex: Pick<Exercis
     </svg>
   );
 });
+
+/** Rząd rysunków w skrócie treningu lub planu. */
+export function Figures({ exs, max = 6 }: { exs: (Exercise | undefined)[]; max?: number }) {
+  const all = exs.filter((e): e is Exercise => !!e);
+  const shown = all.slice(0, max);
+  return <span className="figs">{shown.map((ex, i) => <Figure key={i} ex={ex} size={46} />)}{all.length > max && <small>+{all.length - max}</small>}</span>;
+}

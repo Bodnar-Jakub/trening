@@ -12,6 +12,8 @@ const PATHS = {
   gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', pin: 'M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
   dumbbell: 'M7 7v10M4 9.5v5M17 7v10M20 9.5v5M7 12h10', list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
   chart: 'M4 20h16M7 16v-5M12 16V6M17 16v-8', history: 'M4 5h16v15H4zM4 10h16M8 3v4M16 3v4',
+  play: 'M8 5.5v13l10.5-6.5z', repeat: 'M4 11V9a3 3 0 0 1 3-3h12M16 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H5M8 21l-3-3 3-3', edit: 'M4 20l1-4L16.5 4.5l3 3L8 19zM14 7l3 3', weight: 'M6 9h12l2 11H4zM12 9a2.75 2.75 0 1 0 0-5.5A2.75 2.75 0 0 0 12 9z',
+  flame: 'M12 3c.5 3.5 5.5 5.500 5.500 10.500a5.500 5.500 0 0 1-11 0c0-2 1-3.500 2-4.500.3 1.500 1 2.200 1.800 2.500C10.500 8.500 10.500 5.500 12 3z',
   clock: 'M12 21a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM12 8v4.5l3 2', search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l4.5 4.5', trophy: 'M8 4h8v6a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 14v5M8.5 20h7',
 } as const;
 export const Icon = ({ name, size = 22 }: { name: keyof typeof PATHS; size?: number }) => (

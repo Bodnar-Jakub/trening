@@ -4,9 +4,9 @@ import { addWeeks, e1rm, parseNum, plates, setVolume, warmup, weekStart } from '
 import { num, plain, plural, setMark } from '../src/lib/format';
 import { setLang } from '../src/lib/i18n';
 import { lastSetAt, planDiffers, prefillItem, prevSets, setValid } from '../src/lib/history';
-import { bestRecords, exerciseSeries, freshRecords, muscleSets, newRecords, recordHistory, weekly } from '../src/lib/stats';
+import { bestRecords, exerciseSeries, freshRecords, muscleSets, newRecords, nextPlan, recordHistory, usualTime, weekly, weekStreak } from '../src/lib/stats';
 import { mergeExercises } from '../src/store';
-import { MUSCLES, DEFAULT_PLATES, DEFAULT_SETTINGS, type Exercise, type Item, type SetRow, type Workout } from '../src/types';
+import { MUSCLES, DEFAULT_PLATES, DEFAULT_SETTINGS, type Exercise, type Item, type Plan, type SetRow, type Workout } from '../src/types';
 
 const ex = (en: string) => CATALOG.find((e) => e.en === en)!;
 const map = new Map<string, Exercise>(CATALOG.map((e) => [e.id, e]));
@@ -169,4 +169,24 @@ test('czas liczy się od ostatnio zatwierdzonej serii', () => {
   const at = (doneAt?: number, done = true) => s(80, 8, { doneAt, done });
   expect(lastSetAt([])).toBeUndefined();
   expect(lastSetAt([it(bench, [at(5), at(9)]), it(bench, [at(7), at(99, false), at()])])).toBe(9);
+});
+
+test('passa tygodni', () => {
+  const now = day(23); // środa
+  expect(weekStreak([], now)).toBe(0);
+  expect(weekStreak([w(day(21), []), w(day(16), []), w(day(8), [])], now)).toBe(3);
+  expect(weekStreak([w(day(16), []), w(day(8), [])], now)).toBe(2); // ten tydzień jeszcze trwa
+  expect(weekStreak([w(day(21), []), w(day(8), [])], now)).toBe(1);
+});
+test('następny plan i typowy czas', () => {
+  const plan = (id: string, folder = ''): Plan => ({ id, name: id, folder, order: 0, notes: '', items: [] });
+  const did = (planId: string, d: number, min = 60): Workout => ({ ...w(day(d), []), planId, end: day(d) + min * 60e3 });
+  const plans = [plan('A'), plan('B'), plan('C'), plan('X', 'inny')];
+  expect(nextPlan(plans, [])).toBeUndefined();
+  expect(nextPlan(plans, [did('A', 3), did('B', 5)])?.id).toBe('C');
+  expect(nextPlan(plans, [did('C', 7)])?.id).toBe('A');
+  expect(nextPlan(plans, [did('X', 7)])).toBeUndefined();
+  expect(nextPlan([plan('A')], [did('A', 3)])).toBeUndefined();
+  expect(usualTime('A', [did('A', 1, 50), did('A', 2, 90), did('A', 3, 60), did('B', 4, 10)])).toBe(60 * 60e3);
+  expect(usualTime('C', [])).toBeUndefined();
 });

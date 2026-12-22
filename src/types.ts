@@ -126,6 +126,8 @@ export interface Settings {
   lang: Lang;
   theme: 'dark' | 'light';
   color: Color;
+  /** Cel: tyle treningów w tygodniu. */
+  goal: number;
   warmup: { pct: number; reps: number }[];
   lastGymId?: string;
   lastBackup?: number;
@@ -136,6 +138,7 @@ export const DEFAULT_SETTINGS: Settings = {
   lang: 'en',
   theme: 'dark',
   color: 'red',
+  goal: 3,
   warmup: [
     { pct: 0, reps: 10 },
     { pct: 50, reps: 5 },
