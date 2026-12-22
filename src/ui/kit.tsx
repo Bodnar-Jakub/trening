@@ -1,12 +1,13 @@
 import { L } from '../lib/i18n';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { parseNum } from '../lib/calc';
 import { plain } from '../lib/format';
 import { back } from '../router';
 
 const PATHS = {
-  back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', check: 'M5 12.5l4.5 4.5L19 7.5', plus: 'M12 5v14M5 12h14',
+  back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', check: 'M5 12.5l4.5 4.5L19 7.5', plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', up: 'M6 14.5l6-6 6 6', down: 'M6 9.5l6 6 6-6',
+  trash: 'M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5', note: 'M5 4h14v11l-5 5H5zM14 20v-5h5M8.5 9h7M8.5 12.5h4',
   more: 'M5 12h.01M12 12h.01M19 12h.01', close: 'M6 6l12 12M18 6L6 18',
   gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', pin: 'M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
   dumbbell: 'M7 7v10M4 9.5v5M17 7v10M20 9.5v5M7 12h10', list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
@@ -20,7 +21,7 @@ export const Icon = ({ name, size = 22 }: { name: keyof typeof PATHS; size?: num
 );
 
 export const Header = ({ title, backTo, children }: { title: ReactNode; backTo?: string; children?: ReactNode }) => (
-  <header className="top">
+  <header className="top weave">
     {backTo !== undefined && <button className="icon" aria-label={L('Back', 'Wstecz')} onClick={() => back(backTo)}><Icon name="back" /></button>}
     <h1>{title}</h1>
     {children}
@@ -56,7 +57,9 @@ export function NumInput({ value, onChange, label, placeholder, decimal = true }
 }) {
   const [text, setText] = useState(plain(value));
   const focused = useRef(false);
-  useEffect(() => { if (!focused.current) setText(plain(value)); }, [value]);
+  const sent = useRef(value);
+  // W trakcie pisania zostaje to, co wpisano, chyba że wartość zmienił ktoś inny, np. przycisk +.
+  useEffect(() => { if (!focused.current || value !== sent.current) setText(plain(value)); sent.current = value; }, [value]);
   const read = (t: string) => {
     const n = parseNum(t);
     return n !== undefined && !decimal ? Math.round(n) : n;
@@ -68,9 +71,68 @@ export function NumInput({ value, onChange, label, placeholder, decimal = true }
       onFocus={(e) => { focused.current = true; e.target.select(); }}
       onBlur={() => { focused.current = false; setText(plain(value)); }}
       onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
-      onChange={(e) => { setText(e.target.value); onChange(read(e.target.value)); }} />
+      onChange={(e) => { setText(e.target.value); sent.current = read(e.target.value); onChange(sent.current); }} />
   );
 }
+
+/** Pasek z cofnięciem ostatniego usunięcia; sam znika po kilku sekundach. */
+export function UndoBar({ text, onUndo, onClose }: { text: string; onUndo: () => void; onClose: () => void }) {
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    const t = setTimeout(() => close.current(), 6000);
+    return () => clearTimeout(t);
+  }, []);
+  return createPortal(
+    <div className="undo carbon" role="status"><span>{text}</span><button onClick={() => { onUndo(); onClose(); }}>{L('Undo', 'Cofnij')}</button></div>,
+    document.body,
+  );
+}
+
+/** Wiersz, który po przesunięciu w lewo usuwa się. Pionowe przewijanie zostaje po stronie przeglądarki. */
+export function SwipeRow({ onDelete, children }: { onDelete: () => void; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const drag = useRef({ id: -1, x: 0, y: 0, dx: 0, on: false });
+  const show = (dx: number) => {
+    const el = box.current!;
+    el.style.setProperty('--dx', `${dx}px`);
+    el.classList.toggle('armed', -dx > LIMIT);
+  };
+  const end = (e: PointerEvent, cancel = false) => {
+    const d = drag.current;
+    if (d.id !== e.pointerId) return;
+    d.id = -1;
+    if (!d.on) return;
+    const el = box.current!;
+    el.classList.remove('dragging');
+    if (cancel || -d.dx <= LIMIT) { show(0); return; }
+    show(-el.offsetWidth);
+    setTimeout(onDelete, 140);
+  };
+  return (
+    <div ref={box} className="swipe"
+      onPointerDown={(e) => { if (drag.current.id < 0) drag.current = { id: e.pointerType === 'mouse' ? -1 : e.pointerId, x: e.clientX, y: e.clientY, dx: 0, on: false }; }}
+      onPointerMove={(e) => {
+        const d = drag.current;
+        if (d.id !== e.pointerId) return;
+        const dx = e.clientX - d.x;
+        if (!d.on) {
+          if (dx > -10 || -dx < Math.abs(e.clientY - d.y) * 1.5) return;
+          d.on = true;
+          box.current!.setPointerCapture(e.pointerId);
+          box.current!.classList.add('dragging');
+        }
+        d.dx = Math.min(0, dx);
+        show(d.dx);
+      }}
+      onPointerUp={(e) => end(e)} onPointerCancel={(e) => end(e, true)}
+      onClickCapture={(e) => { if (drag.current.on) { drag.current.on = false; e.preventDefault(); e.stopPropagation(); } }}>
+      <div className="swipe-bg" aria-hidden="true"><Icon name="trash" /></div>
+      {children}
+    </div>
+  );
+}
+const LIMIT = 88;
 
 export function TextArea({ value, onChange, label }: { value: string; onChange: (t: string) => void; label: string }) {
   const ref = useRef<HTMLTextAreaElement>(null);

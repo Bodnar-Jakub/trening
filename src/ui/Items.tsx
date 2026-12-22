@@ -2,17 +2,18 @@ import { L, names } from '../lib/i18n';
 import { useState } from 'react';
 import { blankSet, freshItem, newSet, toggleDone } from '../actions';
 import { plates, round2, warmup } from '../lib/calc';
-import { fullDate, num, setMark, setText } from '../lib/format';
+import { fullDate, num, plural, setMark, setText } from '../lib/format';
 import { matchSet, prevSets, setValid, type Prev } from '../lib/history';
 import { useData } from '../store';
 import { DEFAULT_PLATES, uid, type Exercise, type Gym, type Item, type SetRow, type SetType } from '../types';
 import { PickerSheet, REST, restLabel } from './ExercisePicker';
-import { Icon, NumInput, Sheet, TextArea } from './kit';
+import { Icon, NumInput, Sheet, SwipeRow, TextArea, UndoBar } from './kit';
 
 export type Mode = 'live' | 'edit' | 'plan';
 const TYPE = names<SetType>({
   warmup: ['Warm-up', 'Rozgrzewkowa'], normal: ['Normal', 'Zwykła'], failure: ['To failure', 'Do upadku'], drop: ['Drop set', 'Drop set'],
 });
+const STEP = { kg: 2.5, reps: 1, sec: 5 } as const;
 const KG_LABEL = { weight_reps: 'kg', bw_added: '+kg', bw_assisted: '−kg', reps: '', time: '' } as const;
 
 interface Props {
@@ -35,17 +36,45 @@ export function Items({ items, onChange, mode, gymId, before, onSetDone }: Props
     return { id: uid(), exerciseId: ex.id, notes: '', sets: sets.map(() => blankSet({ auto: false })) };
   };
   const patch = (id: string, f: (i: Item) => Item) => onChange((all) => all.map((i) => (i.id === id ? f(i) : i)));
+  const [undo, setUndo] = useState<{ key: string; text: string; run: () => void } | null>(null);
+  const removeSet = (item: Item, set: SetRow) => {
+    const at = item.sets.indexOf(set);
+    patch(item.id, (i) => ({ ...i, sets: i.sets.filter((s) => s.id !== set.id) }));
+    setUndo({ key: set.id, text: L('Set deleted', 'Usunięto serię'), run: () => patch(item.id, (i) => ({ ...i, sets: i.sets.toSpliced(at, 0, set) })) });
+  };
+  const removeItem = (item: Item) => {
+    const at = items.indexOf(item);
+    const linked = new Map(items.map((i) => [i.id, i.superset]));
+    onChange((all) => tidy(all.filter((i) => i.id !== item.id)));
+    setUndo({
+      key: item.id, text: L('Exercise deleted', 'Usunięto ćwiczenie'),
+      run: () => onChange((all) => tidy(all.toSpliced(at, 0, item).map((i) => ({ ...i, superset: linked.get(i.id) ?? i.superset })))),
+    });
+  };
+  const move = (id: string, d: number) => onChange((all) => {
+    const out = [...all];
+    const i = out.findIndex((x) => x.id === id);
+    if (!out[i + d]) return all;
+    [out[i], out[i + d]] = [out[i + d], out[i]];
+    return tidy(out);
+  });
+  // Bieżąca seria: ostatnio dotknięta, potem następna w tym samym ćwiczeniu, a na końcu pierwsza niewykonana.
+  const [touched, setTouched] = useState<string>();
+  const near = items.find((i) => i.sets.some((s) => s.id === touched))?.sets;
+  const open1 = (sets?: SetRow[]) => sets?.find((s) => !s.done);
+  const current = mode === 'live' ? (near?.find((s) => s.id === touched && !s.done) ?? open1(near) ?? open1(items.flatMap((i) => i.sets)))?.id : undefined;
   const groups = [...new Set(items.map((i) => i.superset).filter(Boolean))] as string[];
   const open = items.find((i) => i.id === menu);
   return (
     <>
-      {items.map((item) => {
+      {items.map((item, at) => {
         const ex = exs.get(item.exerciseId);
         if (!ex) return null;
         const prev = prevSets(ex, gymId, workouts, before);
         const g = item.superset ? groups.indexOf(item.superset) : -1;
         return (
-          <ItemCard key={item.id} {...{ item, ex, prev, mode, gymId }} group={g}
+          <ItemCard key={item.id} {...{ item, ex, prev, mode, gymId, current }} group={g} first={at === 0} last={at === items.length - 1}
+            onTouch={setTouched} onMove={(d) => move(item.id, d)} onRemove={() => removeItem(item)} onRemoveSet={(s) => removeSet(item, s)}
             patch={(f) => patch(item.id, f)} onMenu={() => setMenu(item.id)}
             onDone={(next) => onSetDone?.(next, ex)} />
         );
@@ -60,16 +89,18 @@ export function Items({ items, onChange, mode, gymId, before, onSetDone }: Props
           }} />
       )}
       {open && exs.get(open.exerciseId) && (
-        <ItemMenu item={open} ex={exs.get(open.exerciseId)!} items={items} mode={mode} gym={gym} onChange={onChange}
+        <ItemMenu item={open} ex={exs.get(open.exerciseId)!} items={items} gym={gym} onChange={onChange} onRemove={() => { setMenu(null); removeItem(open); }}
           onReplace={() => { setMenu(null); setPicking({ replace: open.id }); }} onClose={() => setMenu(null)} />
       )}
+      {undo && <UndoBar key={undo.key} text={undo.text} onUndo={undo.run} onClose={() => setUndo(null)} />}
     </>
   );
 }
 
-function ItemCard({ item, ex, prev, mode, gymId, group, patch, onMenu, onDone }: {
+function ItemCard({ item, ex, prev, mode, gymId, group, current, first, last, patch, onMenu, onDone, onTouch, onMove, onRemove, onRemoveSet }: {
   item: Item; ex: Exercise; prev?: Prev; mode: Mode; gymId?: string; group: number;
   patch: (f: (i: Item) => Item) => void; onMenu: () => void; onDone: (i: Item) => void;
+  current?: string; first: boolean; last: boolean; onTouch: (setId: string) => void; onMove: (d: number) => void; onRemove: () => void; onRemoveSet: (s: SetRow) => void;
 }) {
   const { gymName, workouts } = useData();
   const [setMenu, setSetMenu] = useState<string | null>(null);
@@ -85,9 +116,11 @@ function ItemCard({ item, ex, prev, mode, gymId, group, patch, onMenu, onDone }:
       return { ...next, done: next.done && setValid(next, ex.measure) };
     }) }));
   let n = 0;
+  const now = item.sets.find((s) => s.id === current);
+  const step = (key: keyof typeof STEP, d: 1 | -1) => now && edit(now.id, { [key]: Math.max(0, round2((now[key] ?? 0) + d * STEP[key])) });
   const cur = item.sets.find((s) => s.id === setMenu);
   return (
-    <section className={`card item${group >= 0 ? ` ss ss${group % 4}` : ''}`} aria-label={ex.name}>
+    <section className={`card item${now ? ' now' : ''}`} aria-label={ex.name}>
       <div className="item-head">
         <div>
           {group >= 0 && <small className="ss-label">{L('Superset', 'Superseria')} {group + 1}</small>}
@@ -109,7 +142,9 @@ function ItemCard({ item, ex, prev, mode, gymId, group, patch, onMenu, onDone }:
           const m = prev?.sameGym ? matchSet(prev, item.sets, i) : undefined;
           const valid = setValid(s, ex.measure);
           return (
-            <div key={s.id} role="row" className={`set${s.done && mode === 'live' ? ' done' : ''}`} style={{ gridTemplateColumns: cols }}>
+            <SwipeRow key={s.id} onDelete={() => onRemoveSet(s)}>
+            <div role="row" className={`set${s.done && mode === 'live' ? ' done' : ''}${s.id === current ? ' current' : ''}`} style={{ gridTemplateColumns: cols }}
+              onFocus={(e) => { if (e.target instanceof HTMLInputElement) onTouch(s.id); }}>
               <button className={`type t-${s.type}`} aria-label={`${L('Set', 'Seria')} ${no}: ${TYPE[s.type]}. ${L('Change type or delete', 'Zmień rodzaj lub usuń')}`} onClick={() => setSetMenu(s.id)}>{no}</button>
               <span className="prev">{m ? setText(m, ex.measure) : '–'}</span>
               {kg && <NumInput label={`${L('Set', 'Seria')} ${no}, kg`} value={s.kg} onChange={(v) => edit(s.id, { kg: v })} />}
@@ -128,16 +163,34 @@ function ItemCard({ item, ex, prev, mode, gymId, group, patch, onMenu, onDone }:
               {mode === 'live' && (
                 <button className="tick" aria-pressed={s.done} aria-label={`${L('Complete set', 'Zatwierdź serię')} ${no}`} disabled={!s.done && !valid} onClick={() => {
                   patch((it) => toggleDone(it, s.id, ex));
+                  onTouch(s.id);
                   if (!s.done) onDone(item);
                 }}><Icon name="check" /></button>
               )}
             </div>
+            </SwipeRow>
           );
         })}
       </div>
+      {now && (
+        <div className="steppers">
+          {kg && <Stepper unit={kg} less={L('Less weight', 'Mniejszy ciężar')} more={L('More weight', 'Większy ciężar')} zero={!now.kg} onStep={(d) => step('kg', d)} />}
+          {timed
+            ? <Stepper unit={L('sec', 'sek.')} less={L('Less time', 'Krótszy czas')} more={L('More time', 'Dłuższy czas')} zero={!now.sec} onStep={(d) => step('sec', d)} />
+            : <Stepper unit={L('reps', 'powt.')} less={L('Fewer reps', 'Mniej powtórzeń')} more={L('More reps', 'Więcej powtórzeń')} zero={!now.reps} onStep={(d) => step('reps', d)} />}
+        </div>
+      )}
       <div className="item-foot">
-        <button onClick={() => patch((i) => ({ ...i, sets: [...i.sets, mode === 'live' ? newSet(i, ex, gymId, workouts) : { ...(i.sets.at(-1) ?? blankSet()), id: uid(), rpe: undefined, auto: false }] }))}><Icon name="plus" size={16} /> {L('Set', 'Seria')}</button>
-        {!item.notes && !noteOpen && <button onClick={() => setNoteOpen(true)}>{L('Note', 'Notatka')}</button>}
+        <div className="count-sets">
+          {item.sets.length > 1
+            ? <button className="icon" aria-label={L('Remove last set', 'Usuń ostatnią serię')} onClick={() => onRemoveSet(item.sets.at(-1)!)}><Icon name="minus" size={20} /></button>
+            : <button className="icon" aria-label={L('Delete exercise', 'Usuń ćwiczenie')} onClick={onRemove}><Icon name="trash" size={20} /></button>}
+          <span>{plural(item.sets.length, 'set', 'sets', 'seria', 'serie', 'serii')}</span>
+          <button className="icon" aria-label={L('Add set', 'Dodaj serię')} onClick={() => patch((i) => ({ ...i, sets: [...i.sets, mode === 'live' ? newSet(i, ex, gymId, workouts) : { ...(i.sets.at(-1) ?? blankSet()), id: uid(), rpe: undefined, auto: false }] }))}><Icon name="plus" size={20} /></button>
+        </div>
+        {!item.notes && !noteOpen && <button className="icon" aria-label={L('Add note', 'Dodaj notatkę')} onClick={() => setNoteOpen(true)}><Icon name="note" size={20} /></button>}
+        <button className="icon move" disabled={first} aria-label={`${L('Move up:', 'Przesuń wyżej:')} ${ex.name}`} onClick={() => onMove(-1)}><Icon name="up" /></button>
+        <button className="icon" disabled={last} aria-label={`${L('Move down:', 'Przesuń niżej:')} ${ex.name}`} onClick={() => onMove(1)}><Icon name="down" /></button>
       </div>
       {cur && (
         <Sheet title={L('Set type', 'Rodzaj serii')} onClose={() => setSetMenu(null)}>
@@ -148,13 +201,21 @@ function ItemCard({ item, ex, prev, mode, gymId, group, patch, onMenu, onDone }:
                 setSetMenu(null);
               }}><b className={`type t-${t}`}>{setMark(t) || '1'}</b>{TYPE[t]}</button>
             ))}
-            <button className="danger" onClick={() => { patch((i) => ({ ...i, sets: i.sets.filter((s) => s.id !== cur.id) })); setSetMenu(null); }}>{L('Delete set', 'Usuń serię')}</button>
+            <button className="danger" onClick={() => { setSetMenu(null); onRemoveSet(cur); }}><Icon name="trash" /> {L('Delete set', 'Usuń serię')}</button>
           </div>
         </Sheet>
       )}
     </section>
   );
 }
+
+const Stepper = ({ unit, less, more, zero, onStep }: { unit: string; less: string; more: string; zero: boolean; onStep: (d: 1 | -1) => void }) => (
+  <div className="stepper">
+    <button aria-label={less} disabled={zero} onClick={() => onStep(-1)}><Icon name="minus" /></button>
+    <span>{unit}</span>
+    <button aria-label={more} onClick={() => onStep(1)}><Icon name="plus" /></button>
+  </div>
+);
 
 /** Superseria z jednym ćwiczeniem przestaje być superserią, a grupa musi leżeć obok siebie. */
 function tidy(items: Item[]): Item[] {
@@ -168,8 +229,8 @@ function tidy(items: Item[]): Item[] {
   return out.map((i) => (i.superset && out.filter((x) => x.superset === i.superset).length < 2 ? { ...i, superset: undefined } : i));
 }
 
-function ItemMenu({ item, ex, items, mode, gym, onChange, onReplace, onClose }: {
-  item: Item; ex: Exercise; items: Item[]; mode: Mode; gym?: Gym; onChange: Props['onChange']; onReplace: () => void; onClose: () => void;
+function ItemMenu({ item, ex, items, gym, onChange, onRemove, onReplace, onClose }: {
+  item: Item; ex: Exercise; items: Item[]; gym?: Gym; onChange: Props['onChange']; onRemove: () => void; onReplace: () => void; onClose: () => void;
 }) {
   const { settings } = useData();
   const [view, setView] = useState<'menu' | 'plates' | 'warmup'>('menu');
@@ -177,13 +238,6 @@ function ItemMenu({ item, ex, items, mode, gym, onChange, onReplace, onClose }: 
   const next = items[at + 1];
   const linked = next && item.superset && next.superset === item.superset;
   const act = (f: (all: Item[]) => Item[]) => { onChange((all) => tidy(f(all))); onClose(); };
-  const move = (d: number) => onChange((all) => {
-    const out = [...all];
-    const i = out.findIndex((x) => x.id === item.id);
-    if (!out[i + d]) return all;
-    [out[i], out[i + d]] = [out[i + d], out[i]];
-    return tidy(out);
-  });
   const work = item.sets.find((s) => s.type !== 'warmup' && s.kg)?.kg;
   if (view === 'plates') return <PlatesSheet start={work} gym={gym} onClose={onClose} />;
   if (view === 'warmup')
@@ -198,7 +252,6 @@ function ItemMenu({ item, ex, items, mode, gym, onChange, onReplace, onClose }: 
   return (
     <Sheet title={ex.name} onClose={onClose}>
       <div className="menu">
-        <div className="pair"><button disabled={at === 0} onClick={() => move(-1)}>{L('Move up', 'Przesuń wyżej')}</button><button disabled={!next} onClick={() => move(1)}>{L('Move down', 'Przesuń niżej')}</button></div>
         {ex.measure === 'weight_reps' && <button onClick={() => setView('warmup')}>{L('Add warm-up sets', 'Dodaj serie rozgrzewkowe')}</button>}
         {(ex.equipment === 'barbell' || ex.equipment === 'smith' || ex.equipment === 'machine') && <button onClick={() => setView('plates')}>{L('Plate calculator', 'Kalkulator talerzy')}</button>}
         <label className="menu-field">{L('Rest', 'Przerwa')}
@@ -217,10 +270,7 @@ function ItemMenu({ item, ex, items, mode, gym, onChange, onReplace, onClose }: 
         })}>{L('Superset with next exercise', 'Połącz z następnym w superserię')}</button>}
         {item.superset && <button onClick={() => act((all) => all.map((i) => (i.id === item.id ? { ...i, superset: undefined } : i)))}>{L('Remove from superset', 'Wyjmij z superserii')}</button>}
         <button onClick={onReplace}>{L('Replace exercise', 'Zamień ćwiczenie')}</button>
-        <button className="danger" onClick={() => {
-          if (mode === 'live' && item.sets.some((s) => s.done) && !confirm(L(`Delete “${ex.name}” and its completed sets?`, `Usunąć „${ex.name}” razem z zapisanymi seriami?`))) return;
-          act((all) => all.filter((i) => i.id !== item.id));
-        }}>{L('Delete exercise', 'Usuń ćwiczenie')}</button>
+        <button className="danger" onClick={onRemove}><Icon name="trash" /> {L('Delete exercise', 'Usuń ćwiczenie')}</button>
       </div>
     </Sheet>
   );

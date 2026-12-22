@@ -50,7 +50,71 @@ const noPolish = async (p, where) => {
   assert.deepEqual(text.filter((t) => POLISH.test(t)), [], `polski tekst: ${where}`);
 };
 
+/** Przesunięcie palcem przez prawdziwe zdarzenia dotyku. */
+const swipe = async (p, loc, dx, dy = 0) => {
+  await loc.scrollIntoViewIfNeeded();
+  const b = await loc.boundingBox();
+  const cdp = await p.context().newCDPSession(p);
+  const x = b.x + b.width * 0.7, y = b.y + b.height / 2;
+  const at = (k) => [{ x: x + dx * k, y: y + dy * k }];
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) });
+  for (let k = 1; k <= 8; k++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(k / 8) });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+};
+
+/** Czeka na wartość pola, bo po kliknięciu przycisku odświeża się ono w następnej klatce. */
+const shows = async (loc, value, why) => {
+  for (let k = 0; k < 40 && (await loc.inputValue()) !== value; k++) await loc.page().waitForTimeout(50);
+  assert.equal(await loc.inputValue(), value, why);
+};
+
 const tests = {
+  async serie(p) {
+    await p.getByRole('button', { name: 'Pusty trening' }).click();
+    await addExercise(p, BENCH, LEG);
+    const c = card(p, BENCH), row = (n) => c.locator('.set:not(.head)').nth(n), count = () => c.locator('.set:not(.head)').count();
+    assert.equal(await count(), 2, 'dodane ćwiczenie ma 2 serie');
+    const kg = (n) => c.getByLabel(`Seria ${n}, kg`), reps = (n) => c.getByLabel(`Seria ${n}, powtórzenia`);
+    await kg(1).fill('80');
+    await c.getByRole('button', { name: 'Większy ciężar' }).click();
+    await shows(kg(1), '82,5', 'przycisk + działa też przy otwartym polu');
+    await reps(1).fill('8');
+    await c.getByRole('button', { name: 'Mniej powtórzeń' }).click();
+    await shows(reps(1), '7');
+    await c.getByLabel('Zatwierdź serię 1').click();
+    await c.getByRole('button', { name: 'Więcej powtórzeń' }).click();
+    await shows(reps(2), '1', 'przyciski przechodzą do następnej serii');
+    if (SHOTS) await p.screenshot({ path: `${SHOTS}/serie.png` });
+
+    await swipe(p, row(0), -60);
+    await p.waitForTimeout(250);
+    assert.equal(await count(), 2, 'krótkie przesunięcie nic nie usuwa');
+    await swipe(p, row(0), -180);
+    await p.getByText('Usunięto serię').waitFor();
+    assert.equal(await count(), 1);
+    if (SHOTS) await p.screenshot({ path: `${SHOTS}/cofnij.png` });
+    await p.getByRole('button', { name: 'Cofnij' }).click();
+    await shows(kg(1), '82,5', 'cofnięcie wstawia serię na jej miejsce');
+    assert.equal(await c.getByLabel('Zatwierdź serię 1').getAttribute('aria-pressed'), 'true');
+
+    await c.getByRole('button', { name: 'Dodaj serię' }).click();
+    assert.equal(await count(), 3);
+    await c.getByRole('button', { name: 'Usuń ostatnią serię' }).click();
+    await c.getByRole('button', { name: 'Usuń ostatnią serię' }).click();
+    assert.equal(await count(), 1);
+    await c.getByRole('button', { name: 'Usuń ćwiczenie' }).click();
+    assert.equal(await c.count(), 0);
+    await p.getByRole('button', { name: 'Cofnij' }).click();
+    await c.waitFor();
+    const first = () => p.locator('section.item').first().getAttribute('aria-label');
+    assert.equal(await first(), BENCH, 'ćwiczenie wraca na swoje miejsce');
+    await c.getByRole('button', { name: /^Przesuń niżej/ }).click();
+    assert.equal(await first(), LEG);
+    await p.waitForTimeout(300);
+    await p.reload();
+    assert.equal(await first(), LEG, 'kolejność przetrwała przeładowanie');
+  },
+
   async english(p) {
     assert.equal(await p.evaluate(() => document.documentElement.lang), 'en');
     await noPolish(p, 'start');
@@ -243,6 +307,9 @@ const tests = {
     const cut = await card(p, 'Hack przysiad').getByLabel('Seria 1, kg').evaluate((i) => i.scrollWidth > i.clientWidth);
     assert.ok(!cut, 'pełny ciężar widoczny na wąskim ekranie');
     assert.ok(fits, 'znacznik mieści się w karcie');
+    const wide = await p.evaluate(() => [...document.querySelectorAll('.item button, .rest button')].filter((e) => e.getBoundingClientRect().right > e.closest('.item, .rest').getBoundingClientRect().right).map((e) => e.ariaLabel ?? e.textContent));
+    assert.deepEqual(wide, [], 'przyciski mieszczą się na wąskim ekranie');
+    assert.ok(await p.evaluate(() => document.fonts.ready.then(() => [...document.fonts].some((f) => f.status === 'loaded'))), 'czcionka działa offline');
     if (SHOTS) await p.screenshot({ path: `${SHOTS}/waski.png` });
     for (const path of ['active', '', 'history', 'progress', 'exercises', 'settings', 'plan/new', 'exercises/keenan-flap-frontal']) {
       await p.goto(`${URL}#/${path}`);

@@ -6,9 +6,12 @@ import { uid, type ActiveWorkout, type Exercise, type Item, type Plan, type SetR
 
 export const blankSet = (p: Partial<SetRow> = {}): SetRow => ({ id: uid(), type: 'normal', done: false, auto: true, ...p });
 
+/** Tyle serii dostaje dodane ćwiczenie, które nie ma jeszcze historii. */
+const NEW_SETS = 2;
+
 export function freshItem(ex: Exercise, gymId: string | undefined, workouts: Workout[]): Item {
   const prev = prevSets(ex, gymId, workouts);
-  const sets = prev ? prev.sets.map((s) => blankSet({ type: s.type })) : [blankSet(), blankSet(), blankSet()];
+  const sets = prev ? prev.sets.map((s) => blankSet({ type: s.type })) : Array.from({ length: NEW_SETS }, () => blankSet());
   return prefillItem({ id: uid(), exerciseId: ex.id, notes: '', sets }, prev);
 }
 

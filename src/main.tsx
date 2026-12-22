@@ -10,6 +10,7 @@ import { ActiveScreen, PlanScreen, StartScreen } from './screens/Workout';
 import { DataProvider, loadActive, useActive, useData, useNow } from './store';
 import { clock } from './lib/format';
 import { Icon } from './ui/kit';
+import '@fontsource-variable/figtree/wght.css';
 import './style.css';
 
 let refreshReady = false;
@@ -26,7 +27,7 @@ function App() {
   useEffect(() => { onReady = () => setUpdate(true); if (refreshReady) setUpdate(true); }, []);
   useEffect(() => {
     document.documentElement.dataset.theme = settings.theme;
-    document.querySelector('meta[name=theme-color]')!.setAttribute('content', settings.theme === 'dark' ? '#111310' : '#f3f4ef');
+    document.querySelector('meta[name=theme-color]')!.setAttribute('content', settings.theme === 'dark' ? '#101114' : '#f4f5f7');
   }, [settings.theme]);
   useEffect(() => { document.documentElement.lang = settings.lang; }, [settings.lang]);
   const focus = page === 'active' || page === 'plan';
@@ -42,7 +43,7 @@ function App() {
         : page === 'import' ? <ImportScreen />
         : <StartScreen />}
       {!focus && (
-        <nav className="tabs">
+        <nav className="tabs weave">
           {active && page !== '' && <ActiveBar />}
           <div>{tabs().map(([p, label, icon]) => <a key={p} href={`#/${p}`} aria-current={page === p ? 'page' : undefined}><Icon name={icon} /><span>{label}</span></a>)}</div>
         </nav>
@@ -54,7 +55,7 @@ function App() {
 function ActiveBar() {
   const a = useActive();
   const now = useNow(true);
-  return a ? <a className="active-bar" href="#/active"><span>{a.name || L('Workout', 'Trening')} · {clock((now - a.start) / 1000)}</span><b>{L('Resume', 'Wróć')}</b></a> : null;
+  return a ? <a className="active-bar carbon" href="#/active"><span>{a.name || L('Workout', 'Trening')} · {clock((now - a.start) / 1000)}</span><b>{L('Resume', 'Wróć')}</b></a> : null;
 }
 
 class Boundary extends Component<{ children: ReactNode }, { error?: Error }> {
@@ -72,4 +73,6 @@ loadActive().then(
   () => root.render(<StrictMode><Boundary><DataProvider><App /></DataProvider></Boundary></StrictMode>),
   (e) => root.render(<div className="fatal"><p>{L('Could not open data on this device. Private browsing may be blocking it.', 'Nie udało się otworzyć danych na tym urządzeniu. Tryb prywatny przeglądarki może to blokować.')}</p><p><small>{String(e?.message ?? e)}</small></p></div>),
 );
+// Bez nasłuchu dotyku Safari nie pokazuje stanu :active na przyciskach.
+document.addEventListener('touchstart', () => {}, { passive: true });
 navigator.storage?.persist?.();

@@ -45,7 +45,7 @@ export function StartScreen() {
       <Header title={L('Workout', 'Trening')}><a className="icon" href="#/settings" aria-label={L('Settings', 'Ustawienia')}><Icon name="gear" /></a></Header>
       <main>
         <BackupNudge />
-        {active && <button className="resume" onClick={() => go('active')}><span><b>{active.name || L('Workout', 'Trening')}</b><small>{L('Workout in progress', 'Trening w toku')}</small></span><span>{L('Resume', 'Wróć')}</span></button>}
+        {active && <button className="resume carbon" onClick={() => go('active')}><span><b>{active.name || L('Workout', 'Trening')}</b><small>{L('Workout in progress', 'Trening w toku')}</small></span><span>{L('Resume', 'Wróć')}</span></button>}
         <h2 className="section">{L('Where are you training today?', 'Gdzie dziś ćwiczysz?')}</h2>
         <GymPicker value={gymId} onChange={(id) => patchSettings({ lastGymId: id })} />
         {!visible.length && <p className="hint">{L('Add your gyms so results from different machines stay separate.', 'Dodaj siłownie, żeby wyniki z różnych maszyn się nie mieszały.')}</p>}
@@ -54,7 +54,8 @@ export function StartScreen() {
         {!d.plans.length && <Empty title={L('No plans yet', 'Nie masz jeszcze planów')}>{L('Build a plan, or save any workout from your history as one.', 'Ułóż plan albo zapisz jako plan dowolny trening z historii.')}</Empty>}
         {folders.map((f) => (
           <details key={f} open className="folder">
-            {(f || folders.length > 1) && <summary>{f || L('No folder', 'Bez folderu')}</summary>}
+            {/* Bez <summary> przeglądarka wstawia własny napis, więc przy jednej grupie jest ukryty. */}
+            <summary hidden={!f && folders.length === 1}>{f || L('No folder', 'Bez folderu')}</summary>
             {d.plans.filter((p) => p.folder === f).map((p) => {
               const last = d.workouts.find((w) => w.planId === p.id);
               return (
@@ -165,7 +166,7 @@ export function ActiveScreen() {
         <button className="danger" onClick={async () => { if (confirm(L('Discard this workout? Its sets will be lost.', 'Odrzucić ten trening? Zapisane serie przepadną.'))) { await setActive(undefined); go('', true); } }}>{L('Discard workout', 'Odrzuć trening')}</button>
       </main>
       {left > 0 && (
-        <div className="rest" role="timer" aria-label={L('Rest', 'Przerwa')}>
+        <div className="rest carbon" role="timer" aria-label={L('Rest', 'Przerwa')}>
           <i style={{ width: `${Math.min(100, (left / a.rest!.total) * 100)}%` }} />
           <button onClick={() => shift(-15)}>−15</button><b>{clock(Math.ceil(left))}</b><button onClick={() => shift(15)}>+15</button>
           <button onClick={() => setActive((x) => ({ ...x, rest: undefined }))}>{L('Skip', 'Pomiń')}</button>
@@ -214,7 +215,7 @@ export function Records({ records }: { records: ReturnType<typeof newRecords> })
   if (!records.length) return null;
   const value = (kind: keyof typeof KINDS, v: number) => (kind === 'sec' ? clock(v) : `${num(v, 1)} ${KINDS[kind].unit}`);
   return (
-    <div className="records">
+    <div className="records carbon">
       <h3><Icon name="trophy" size={18} /> {plural(records.length, 'new record', 'new records', 'nowy rekord', 'nowe rekordy', 'nowych rekordów')}</h3>
       <ul>{records.map((r) => <li key={r.exerciseId + r.kind}><span>{exs.get(r.exerciseId)?.name}<small>{KINDS[r.kind].label}</small></span><b>{value(r.kind, r.value)}<small>{L('was', 'było')} {value(r.kind, r.prev)}</small></b></li>)}</ul>
     </div>
