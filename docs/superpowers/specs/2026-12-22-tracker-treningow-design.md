@@ -43,20 +43,20 @@ Zatwierdzenie serii, która bije rekord, od razu pokazuje nagrodę: puchar, konf
 
 ### Trening (start)
 - „Pusty trening” i lista planów w folderach. Plan można utworzyć, edytować, zduplikować, przenieść i usunąć.
-- Plan zawiera ćwiczenia w kolejności, a przy każdym: serie (typ, docelowe kg i powtórzenia), superserię, notatkę i czas przerwy.
+- Plan zawiera ćwiczenia w kolejności, a przy każdym: serie (typ, docelowe kg i powtórzenia), superserię, notatkę.
 - Niedokończony trening jest widoczny na górze z przyciskiem „Wróć”. Naraz trwa najwyżej jeden.
 
 ### Trwający trening
 
 ```
-Push A            24:10  [Zakończ]
+Push A                   [Zakończ]
+1:32 od ostatniej serii
 Wyciskanie leżąc              ...
   Seria  Ostatnio   kg   powt. RPE
   R      40 × 10    40    10    -   ✓
   1      80 × 8     80     8    8   ✓
   2      80 × 8     80     8    -   [ ]
   [+ seria]
-Przerwa 1:32     [-15] [+15] [pomiń]
 ```
 
 - „Ostatnio” to seria o tym samym numerze i rodzaju (rozgrzewkowa lub robocza) z ostatniego zakończonego treningu z tym ćwiczeniem.
@@ -64,8 +64,7 @@ Przerwa 1:32     [-15] [+15] [pomiń]
 - ✓ zapisuje serię; ponowne dotknięcie to cofa. Serii bez powtórzeń (lub czasu) nie da się zatwierdzić.
 - Typy serii: rozgrzewkowa (R), zwykła, do upadku (U), drop set (D). RPE od 6 do 10 co 0,5, opcjonalne.
 - Ćwiczenia można dodać, usunąć, zamienić, przestawić i połączyć w superserię.
-- W superserii przerwa startuje po ostatnim ćwiczeniu grupy.
-- Licznik przerwy startuje po ✓, wyłącznie na ekranie: bez dźwięku i powiadomień. Domyślnie 2:00, do zmiany lub wyłączenia globalnie i dla ćwiczenia. Liczy od zapisanej godziny, więc po odblokowaniu telefonu pokazuje prawidłowy czas.
+- Górny pasek pokazuje czas od ostatnio zatwierdzonej serii, bez dźwięku i powiadomień. Wynika z godzin zapisanych przy seriach, więc jest prawidłowy po odblokowaniu telefonu, a cofnięcie serii przywraca czas od poprzedniej. Nie ma odliczania ani ustawień przerwy.
 - Kalkulator talerzy: ciężar celu, gryf (domyślnie 20 kg) i dostępne talerze z wybranej siłowni; wynik na jedną stronę. Gdy ciężaru nie da się złożyć, pokazuje najbliższy niższy i różnicę.
 - Kalkulator rozgrzewki: z ciężaru roboczego wstawia gryf × 10, 50% × 5, 70% × 3, 85% × 1, zaokrąglone do 2,5 kg; bez powtórzonych ciężarów i serii lżejszych od gryfu. Procenty można zmienić (moja decyzja).
 - Zakończenie: niezatwierdzone serie są pomijane po ostrzeżeniu; podsumowanie pokazuje czas, objętość, serie i nowe rekordy. Jeśli układ różni się od planu, aplikacja pyta, czy zaktualizować plan. Trening bez zatwierdzonej serii można tylko odrzucić.
@@ -85,7 +84,7 @@ Lista od najnowszych i kalendarz miesiąca. Trening można otworzyć, poprawić,
 - Ćwiczenia użytego w treningu nie usuwamy, tylko ukrywamy.
 
 ### Ustawienia
-Motyw, domyślna przerwa, siłownie (gryf i talerze), procenty rozgrzewki, import z Hevy, kopia zapasowa.
+Motyw, siłownie (gryf i talerze), procenty rozgrzewki, import z Hevy, kopia zapasowa.
 
 ## Siłownie
 

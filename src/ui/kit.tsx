@@ -12,7 +12,7 @@ const PATHS = {
   gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', pin: 'M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
   dumbbell: 'M7 7v10M4 9.5v5M17 7v10M20 9.5v5M7 12h10', list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
   chart: 'M4 20h16M7 16v-5M12 16V6M17 16v-8', history: 'M4 5h16v15H4zM4 10h16M8 3v4M16 3v4',
-  search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l4.5 4.5', trophy: 'M8 4h8v6a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 14v5M8.5 20h7',
+  clock: 'M12 21a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM12 8v4.5l3 2', search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l4.5 4.5', trophy: 'M8 4h8v6a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 14v5M8.5 20h7',
 } as const;
 export const Icon = ({ name, size = 22 }: { name: keyof typeof PATHS; size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={name === 'more' ? 3 : 2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -20,10 +20,10 @@ export const Icon = ({ name, size = 22 }: { name: keyof typeof PATHS; size?: num
   </svg>
 );
 
-export const Header = ({ title, backTo, children }: { title: ReactNode; backTo?: string; children?: ReactNode }) => (
+export const Header = ({ title, sub, backTo, children }: { title: ReactNode; sub?: ReactNode; backTo?: string; children?: ReactNode }) => (
   <header className="top weave">
     {backTo !== undefined && <button className="icon" aria-label={L('Back', 'Wstecz')} onClick={() => back(backTo)}><Icon name="back" /></button>}
-    <h1>{title}</h1>
+    <div className="heading"><h1>{title}</h1>{sub}</div>
     {children}
   </header>
 );

@@ -60,8 +60,6 @@ export interface Exercise {
   sbl?: boolean;
   custom?: boolean;
   hidden?: boolean;
-  /** undefined: domyślna przerwa, 0: bez przerwy. */
-  restSec?: number;
 }
 /** Wiersz w bazie: własne ćwiczenie w całości albo zmiany względem katalogu. */
 export type ExerciseRow = Partial<Exercise> & { id: string };
@@ -78,6 +76,8 @@ export interface SetRow {
   done: boolean;
   /** Wartości podpowiedziane i jeszcze nietknięte. */
   auto?: boolean;
+  /** Kiedy zatwierdzona; tylko w trwającym treningu. */
+  doneAt?: number;
   target?: { kg?: number; reps?: number; sec?: number };
 }
 
@@ -86,7 +86,6 @@ export interface Item {
   exerciseId: string;
   superset?: string;
   notes: string;
-  restSec?: number;
   sets: SetRow[];
 }
 
@@ -102,9 +101,7 @@ export interface Workout {
   importKey?: string;
 }
 
-export interface ActiveWorkout extends Workout {
-  rest?: { endsAt: number; total: number };
-}
+export type ActiveWorkout = Workout;
 
 export interface Plan {
   id: string;
@@ -126,8 +123,6 @@ export interface Gym {
 export interface Settings {
   lang: Lang;
   theme: 'dark' | 'light';
-  /** 0: licznik wyłączony. */
-  restSec: number;
   warmup: { pct: number; reps: number }[];
   lastGymId?: string;
   lastBackup?: number;
@@ -137,7 +132,6 @@ export const DEFAULT_PLATES = [25, 20, 15, 10, 5, 2.5, 1.25];
 export const DEFAULT_SETTINGS: Settings = {
   lang: 'en',
   theme: 'dark',
-  restSec: 120,
   warmup: [
     { pct: 0, reps: 10 },
     { pct: 50, reps: 5 },

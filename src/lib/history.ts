@@ -57,3 +57,6 @@ export const planDiffers = (plan: Item[], done: Item[]) => {
   };
   return shape(plan) !== shape(done);
 };
+
+/** Godzina ostatniej zatwierdzonej serii. Cofnięcie serii przywraca poprzednią. */
+export const lastSetAt = (items: Item[]) => items.flatMap((i) => i.sets).reduce<number | undefined>((t, s) => (s.done && s.doneAt && s.doneAt > (t ?? 0) ? s.doneAt : t), undefined);

@@ -3,11 +3,11 @@ import { useMemo, useState } from 'react';
 import { finishWorkout, freshItem, refill, startWorkout } from '../actions';
 import { db, patchSettings } from '../db';
 import { clock, duration, num, plural, shortDate } from '../lib/format';
-import { planDiffers } from '../lib/history';
+import { lastSetAt, planDiffers } from '../lib/history';
 import { freshRecords, KINDS, newRecords, recordValue, workoutSets, workoutVolume, type NewRecord } from '../lib/stats';
 import { go, useGuard } from '../router';
 import { currentActive, setActive, useActive, useData, useNow, useSaveError } from '../store';
-import { uid, type ActiveWorkout, type Exercise, type Item, type Plan } from '../types';
+import { uid, type ActiveWorkout, type Exercise, type Plan } from '../types';
 import { Figure } from '../ui/Figure';
 import { Items } from '../ui/Items';
 import { Reward } from '../ui/Reward';
@@ -142,22 +142,17 @@ export function ActiveScreen() {
   const records = useMemo(() => (a ? newRecords(a, d.workouts, d.exs) : []), [a?.items, a?.gymId, a?.start, d.workouts, d.exs]);
   const medals = useMemo(() => new Set(records.map((r) => r.setId)), [records]);
   if (!a) return <><Header title={L('Workout', 'Trening')} backTo="" /><Empty title={L('No workout in progress', 'Żaden trening nie trwa')}><a href="#/">{L('Start a new one', 'Zacznij nowy')}</a></Empty></>;
-  const onSetDone = (item: Item, ex: Exercise) => {
+  const onSetDone = (ex: Exercise) => {
     const fresh = freshRecords(records, newRecords(currentActive()!, d.workouts, d.exs));
     if (fresh.length) setWon({ key: Date.now(), ex, records: fresh });
-    const at = a.items.findIndex((i) => i.id === item.id);
-    if (item.superset && a.items[at + 1]?.superset === item.superset) return;
-    const total = item.restSec ?? ex.restSec ?? d.settings.restSec;
-    setActive((x) => ({ ...x, rest: total ? { total, endsAt: Date.now() + total * 1000 } : undefined }));
   };
-  const left = a.rest ? Math.min(a.rest.total, (a.rest.endsAt - now) / 1000) : 0;
-  const shift = (s: number) => setActive((x) => (x.rest ? { ...x, rest: { total: Math.max(1, x.rest.total + s), endsAt: x.rest.endsAt + s * 1000 } } : x));
+  const last = lastSetAt(a.items);
   return (
     <>
-      <Header title={<input className="title" aria-label={L('Workout name', 'Nazwa treningu')} value={a.name} onChange={(e) => setActive((x) => ({ ...x, name: e.target.value }))} />} backTo="">
+      <Header title={<input className="title" aria-label={L('Workout name', 'Nazwa treningu')} value={a.name} onChange={(e) => setActive((x) => ({ ...x, name: e.target.value }))} />} sub={last && <small className="since" role="timer" aria-label={L('Time since last set', 'Czas od ostatniej serii')}><Icon name="clock" size={14} /><b>{clock(Math.max(0, now - last) / 1000)}</b> {L('since last set', 'od ostatniej serii')}</small>} backTo="">
         <button className="small" onClick={() => setFinishing(true)}>{L('Finish', 'Zakończ')}</button>
       </Header>
-      <main className={left > 0 ? 'with-rest' : ''}>
+      <main>
         {saveError && <p className="alert" role="alert">{L('Could not save changes on this phone:', 'Nie udało się zapisać zmian na telefonie:')} {saveError}. {L('Free up space and do not close the app.', 'Zwolnij miejsce i nie zamykaj aplikacji.')}</p>}
         <div className={records.length ? 'stats four' : 'stats'}>
           <div><b>{clock((now - a.start) / 1000)}</b><small>{L('time', 'czas')}</small></div>
@@ -173,13 +168,6 @@ export function ActiveScreen() {
         <Items mode="live" medals={medals} items={a.items} gymId={a.gymId} before={a.start} onSetDone={onSetDone} onChange={(f) => setActive((x) => ({ ...x, items: f(x.items) }))} />
         <button className="danger" onClick={async () => { if (confirm(L('Discard this workout? Its sets will be lost.', 'Odrzucić ten trening? Zapisane serie przepadną.'))) { await setActive(undefined); go('', true); } }}>{L('Discard workout', 'Odrzuć trening')}</button>
       </main>
-      {left > 0 && (
-        <div className="rest carbon" role="timer" aria-label={L('Rest', 'Przerwa')}>
-          <i style={{ width: `${Math.min(100, (left / a.rest!.total) * 100)}%` }} />
-          <button onClick={() => shift(-15)}>−15</button><b>{clock(Math.ceil(left))}</b><button onClick={() => shift(15)}>+15</button>
-          <button onClick={() => setActive((x) => ({ ...x, rest: undefined }))}>{L('Skip', 'Pomiń')}</button>
-        </div>
-      )}
       {won && !finishing && <Reward key={won.key} ex={won.ex} records={won.records} onClose={() => setWon(null)} />}
       {finishing && <FinishSheet a={a} onClose={() => setFinishing(false)} />}
     </>

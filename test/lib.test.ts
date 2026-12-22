@@ -3,7 +3,7 @@ import { CATALOG } from '../src/catalog';
 import { addWeeks, e1rm, parseNum, plates, setVolume, warmup, weekStart } from '../src/lib/calc';
 import { num, plain, plural, setMark } from '../src/lib/format';
 import { setLang } from '../src/lib/i18n';
-import { planDiffers, prefillItem, prevSets, setValid } from '../src/lib/history';
+import { lastSetAt, planDiffers, prefillItem, prevSets, setValid } from '../src/lib/history';
 import { bestRecords, exerciseSeries, freshRecords, muscleSets, newRecords, recordHistory, weekly } from '../src/lib/stats';
 import { mergeExercises } from '../src/store';
 import { MUSCLES, DEFAULT_PLATES, DEFAULT_SETTINGS, type Exercise, type Item, type SetRow, type Workout } from '../src/types';
@@ -163,4 +163,10 @@ test('język: domyślnie angielski, polski do wyboru', () => {
   setLang('pl');
   expect(read()).toEqual(['Klatka piersiowa', 'R', '82,5', '82,5', '1 seria', '3 serie', 'Wyciskanie sztangi leżąc']);
   setLang('en');
+});
+
+test('czas liczy się od ostatnio zatwierdzonej serii', () => {
+  const at = (doneAt?: number, done = true) => s(80, 8, { doneAt, done });
+  expect(lastSetAt([])).toBeUndefined();
+  expect(lastSetAt([it(bench, [at(5), at(9)]), it(bench, [at(7), at(99, false), at()])])).toBe(9);
 });

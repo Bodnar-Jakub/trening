@@ -8,7 +8,7 @@ import { autoMatch, buildImport, guessNew, importKey, parseHevy, type HevyData }
 import { go } from '../router';
 import { useActive, useData } from '../store';
 import { DEFAULT_PLATES, uid, type Exercise, type Gym, type Muscle } from '../types';
-import { MuscleSelect, REST, restLabel } from '../ui/ExercisePicker';
+import { MuscleSelect } from '../ui/ExercisePicker';
 import { Chips, Field, Header, Icon, NumInput, Sheet } from '../ui/kit';
 
 export function GymSheet({ gym, onClose, onSaved }: { gym?: Gym; onClose: () => void; onSaved?: (id: string) => void }) {
@@ -126,9 +126,6 @@ export function SettingsScreen() {
         </section>
         <section className="card">
           <h2>{L('Workout', 'Trening')}</h2>
-          <Field label={L('Default rest after a set', 'Domyślna przerwa po serii')}>
-            <select value={settings.restSec} onChange={(e) => patchSettings({ restSec: Number(e.target.value) })}>{REST.map((s) => <option key={s} value={s}>{s ? restLabel(s) : L('Timer off', 'Licznik wyłączony')}</option>)}</select>
-          </Field>
           <h3>{L('Warm-up sets', 'Serie rozgrzewkowe')}</h3>
           <div className="steps">
             <small>{L('% of weight', '% ciężaru')}</small><small>{L('reps', 'powt.')}</small><span />

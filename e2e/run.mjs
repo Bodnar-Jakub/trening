@@ -127,8 +127,13 @@ const tests = {
     await card(p, BENCH).getByRole('button', { name: 'Dodaj serię' }).click();
     await doSet(p, BENCH, 1);
     await p.getByRole('timer').waitFor();
+    const secs = async () => { const [m, s] = (await p.getByRole('timer').locator('b').textContent()).split(':'); return m * 60 + +s; };
+    await p.waitForTimeout(2200);
+    assert.ok(await secs() >= 2, 'czas od ostatniej serii rośnie');
+    assert.ok(await p.getByRole('timer').evaluate((el) => !!el.closest('header')), 'licznik jest w górnym pasku');
     assert.equal(await reward.count(), 0, 'powtórzony wynik to nie rekord');
     await doSet(p, BENCH, 2, 85, 8);
+    assert.ok(await secs() < 2, 'nowa seria zeruje licznik');
     await reward.getByText('3 nowe rekordy!').waitFor();
     await p.waitForTimeout(350);
     if (SHOTS) await p.screenshot({ path: `${SHOTS}/nagroda.png` });
@@ -259,7 +264,7 @@ const tests = {
     await p.getByRole('button', { name: 'Zacznij' }).click();
     assert.equal(await card(p, BENCH).getByLabel('Seria 1, kg').inputValue(), '60', 'cel z planu');
     await card(p, BENCH).getByLabel('Zatwierdź serię 1').click();
-    assert.equal(await p.getByRole('timer').count(), 0, 'w superserii przerwa dopiero po ostatnim');
+    await p.getByRole('timer').waitFor();
     await card(p, BENCH).getByRole('button', { name: /^Opcje/ }).click();
     await p.getByRole('button', { name: 'Dodaj serie rozgrzewkowe' }).click();
     await p.getByRole('button', { name: 'Wstaw na początek' }).click();
@@ -348,7 +353,7 @@ const tests = {
     const cut = await card(p, 'Hack przysiad').getByLabel('Seria 1, kg').evaluate((i) => i.scrollWidth > i.clientWidth);
     assert.ok(!cut, 'pełny ciężar widoczny na wąskim ekranie');
     assert.ok(fits, 'znacznik mieści się w karcie');
-    const wide = await p.evaluate(() => [...document.querySelectorAll('.item button, .rest button')].filter((e) => e.getBoundingClientRect().right > e.closest('.item, .rest').getBoundingClientRect().right).map((e) => e.ariaLabel ?? e.textContent));
+    const wide = await p.evaluate(() => [...document.querySelectorAll('header button, .item button')].filter((e) => e.getBoundingClientRect().right > e.closest('.item, header').getBoundingClientRect().right).map((e) => e.ariaLabel ?? e.textContent));
     assert.deepEqual(wide, [], 'przyciski mieszczą się na wąskim ekranie');
     assert.ok(await p.evaluate(() => document.fonts.ready.then(() => [...document.fonts].some((f) => f.status === 'loaded'))), 'czcionka działa offline');
     if (SHOTS) await p.screenshot({ path: `${SHOTS}/waski.png` });

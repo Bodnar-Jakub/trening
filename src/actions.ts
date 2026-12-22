@@ -52,12 +52,11 @@ export async function startWorkout(d: Data, gymId: string | undefined, from?: { 
 }
 
 export async function finishWorkout(a: ActiveWorkout, end: number, plan?: Plan) {
-  const { rest: _, ...w } = a;
-  const items = w.items
-    .map((i) => ({ ...i, sets: i.sets.filter((s) => s.done).map(({ auto: _a, target: _t, ...s }) => s) }))
+  const items = a.items
+    .map((i) => ({ ...i, sets: i.sets.filter((s) => s.done).map(({ auto: _a, target: _t, doneAt: _d, ...s }) => s) }))
     .filter((i) => i.sets.length);
   await db.transaction('rw', db.workouts, db.plans, db.kv, async () => {
-    await db.workouts.put({ ...w, end, items });
+    await db.workouts.put({ ...a, end, items });
     if (plan) await db.plans.put({ ...plan, items: toPlanItems(items) });
     await db.kv.delete('active');
   });
@@ -82,7 +81,7 @@ export function toggleDone(item: Item, setId: string, ex: Exercise): Item {
   return {
     ...item,
     sets: item.sets.map((s, i) => {
-      if (i === at) return { ...s, done: !s.done, auto: false };
+      if (i === at) return { ...s, done: !s.done, doneAt: s.done ? undefined : Date.now(), auto: false };
       const same = (s.type === 'warmup') === (cur.type === 'warmup') && cur.type !== 'warmup';
       return !cur.done && i > at && same && !s.done && s.auto && s.kg === undefined ? { ...s, kg: cur.kg } : s;
     }),

@@ -6,7 +6,7 @@ import { fullDate, num, plural, setMark, setText } from '../lib/format';
 import { matchSet, prevSets, setValid, type Prev } from '../lib/history';
 import { useData } from '../store';
 import { DEFAULT_PLATES, uid, type Exercise, type Gym, type Item, type SetRow, type SetType } from '../types';
-import { PickerSheet, REST, restLabel } from './ExercisePicker';
+import { PickerSheet } from './ExercisePicker';
 import { Figure } from './Figure';
 import { Icon, NumInput, Sheet, SwipeRow, TextArea, UndoBar } from './kit';
 
@@ -25,7 +25,7 @@ interface Props {
   before?: number;
   /** Serie, w których padł rekord. */
   medals?: Set<string>;
-  onSetDone?: (item: Item, ex: Exercise) => void;
+  onSetDone?: (ex: Exercise) => void;
 }
 
 export function Items({ items, onChange, mode, gymId, before, medals, onSetDone }: Props) {
@@ -78,7 +78,7 @@ export function Items({ items, onChange, mode, gymId, before, medals, onSetDone 
           <ItemCard key={item.id} {...{ item, ex, prev, mode, gymId, current, medals }} group={g} first={at === 0} last={at === items.length - 1}
             onTouch={setTouched} onMove={(d) => move(item.id, d)} onRemove={() => removeItem(item)} onRemoveSet={(s) => removeSet(item, s)}
             patch={(f) => patch(item.id, f)} onMenu={() => setMenu(item.id)}
-            onDone={(next) => onSetDone?.(next, ex)} />
+            onDone={() => onSetDone?.(ex)} />
         );
       })}
       <button className="add" onClick={() => setPicking('add')}><Icon name="plus" size={18} /> {L('Add exercise', 'Dodaj ćwiczenie')}</button>
@@ -101,7 +101,7 @@ export function Items({ items, onChange, mode, gymId, before, medals, onSetDone 
 
 function ItemCard({ item, ex, prev, mode, gymId, group, current, medals, first, last, patch, onMenu, onDone, onTouch, onMove, onRemove, onRemoveSet }: {
   item: Item; ex: Exercise; prev?: Prev; mode: Mode; gymId?: string; group: number;
-  patch: (f: (i: Item) => Item) => void; onMenu: () => void; onDone: (i: Item) => void;
+  patch: (f: (i: Item) => Item) => void; onMenu: () => void; onDone: () => void;
   current?: string; medals?: Set<string>; first: boolean; last: boolean; onTouch: (setId: string) => void; onMove: (d: number) => void; onRemove: () => void; onRemoveSet: (s: SetRow) => void;
 }) {
   const { gymName, workouts } = useData();
@@ -169,7 +169,7 @@ function ItemCard({ item, ex, prev, mode, gymId, group, current, medals, first, 
                 <button className="tick" aria-pressed={s.done} aria-label={`${L('Complete set', 'Zatwierdź serię')} ${no}`} disabled={!s.done && !valid} onClick={() => {
                   patch((it) => toggleDone(it, s.id, ex));
                   onTouch(s.id);
-                  if (!s.done) onDone(item);
+                  if (!s.done) onDone();
                 }}><Icon name="check" /></button>
               )}
             </div>
@@ -237,7 +237,6 @@ function tidy(items: Item[]): Item[] {
 function ItemMenu({ item, ex, items, gym, onChange, onRemove, onReplace, onClose }: {
   item: Item; ex: Exercise; items: Item[]; gym?: Gym; onChange: Props['onChange']; onRemove: () => void; onReplace: () => void; onClose: () => void;
 }) {
-  const { settings } = useData();
   const [view, setView] = useState<'menu' | 'plates' | 'warmup'>('menu');
   const at = items.indexOf(item);
   const next = items[at + 1];
@@ -259,15 +258,6 @@ function ItemMenu({ item, ex, items, gym, onChange, onRemove, onReplace, onClose
       <div className="menu">
         {ex.measure === 'weight_reps' && <button onClick={() => setView('warmup')}>{L('Add warm-up sets', 'Dodaj serie rozgrzewkowe')}</button>}
         {(ex.equipment === 'barbell' || ex.equipment === 'smith' || ex.equipment === 'machine') && <button onClick={() => setView('plates')}>{L('Plate calculator', 'Kalkulator talerzy')}</button>}
-        <label className="menu-field">{L('Rest', 'Przerwa')}
-          <select value={item.restSec ?? ''} onChange={(e) => {
-            const v = e.target.value === '' ? undefined : Number(e.target.value);
-            onChange((all) => all.map((i) => (i.id === item.id ? { ...i, restSec: v } : i)));
-          }}>
-            <option value="">{L('Same as exercise', 'Jak w ćwiczeniu')} ({restLabel(ex.restSec ?? settings.restSec)})</option>
-            {REST.map((s) => <option key={s} value={s}>{restLabel(s)}</option>)}
-          </select>
-        </label>
         {next && !linked && <button onClick={() => act((all) => {
           const id = item.superset ?? next.superset ?? uid();
           const merge = [item.superset, next.superset].filter(Boolean);

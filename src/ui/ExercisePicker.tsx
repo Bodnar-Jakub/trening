@@ -96,7 +96,7 @@ export function PickerSheet({ title, multi, onDone, onClose }: { title: string; 
 
 /** Tworzenie własnego ćwiczenia i edycja dowolnego. Z katalogu można zmienić tylko ustawienia. */
 export function ExerciseForm({ exercise, onClose, onSaved }: { exercise?: Exercise; onClose: () => void; onSaved?: (e: Exercise) => void }) {
-  const { exercises, workouts, plans, settings } = useData();
+  const { exercises, workouts, plans } = useData();
   const [e, set] = useState<Exercise>(exercise ?? {
     id: uid(), name: '', equipment: 'machine', primary: 'chest', secondary: [], measure: 'weight_reps', gymSpecific: true, custom: true,
   });
@@ -107,12 +107,11 @@ export function ExerciseForm({ exercise, onClose, onSaved }: { exercise?: Exerci
   const clash = exercises.some((x) => x.id !== e.id && fold(x.name) === fold(name));
   const used = exercise && (workouts.some((w) => w.items.some((i) => i.exerciseId === e.id)) || plans.some((p) => p.items.some((i) => i.exerciseId === e.id)) || active?.items.some((i) => i.exerciseId === e.id));
   const save = async () => {
-    const row = e.custom ? { ...e, name } : { id: e.id, gymSpecific: e.gymSpecific, restSec: e.restSec, hidden: e.hidden };
+    const row = e.custom ? { ...e, name } : { id: e.id, gymSpecific: e.gymSpecific, hidden: e.hidden };
     await db.exercises.put(row);
     onSaved?.({ ...e, name });
     onClose();
   };
-  const rest = e.restSec === undefined ? '' : String(e.restSec);
   return (
     <Sheet title={exercise ? L('Exercise settings', 'Ustawienia ćwiczenia') : L('Custom exercise', 'Własne ćwiczenie')} onClose={onClose}>
       {e.custom ? (
@@ -146,12 +145,6 @@ export function ExerciseForm({ exercise, onClose, onSaved }: { exercise?: Exerci
         <p className="hint">{e.name}: {exerciseMeta(e)}{e.secondary.length > 0 && `. ${L('Secondary:', 'Pomocniczo:')} ${e.secondary.map((m) => MUSCLES[m].toLowerCase()).join(', ')}`}.</p>
       )}
       <Toggle label={L('Separate results for each gym', 'Wyniki osobno dla każdej siłowni')} hint={L('Turn on when the equipment differs between gyms.', 'Włącz, gdy sprzęt różni się między siłowniami.')} value={e.gymSpecific} onChange={(v) => { setTouched(true); patch({ gymSpecific: v }); }} />
-      <Field label={L('Rest after a set', 'Przerwa po serii')}>
-        <select value={rest} onChange={(x) => patch({ restSec: x.target.value === '' ? undefined : Number(x.target.value) })}>
-          <option value="">{L('Default', 'Domyślna')} ({restLabel(settings.restSec)})</option>
-          {REST.map((s) => <option key={s} value={s}>{restLabel(s)}</option>)}
-        </select>
-      </Field>
       {exercise && <Toggle label={L('Hide from the exercise list', 'Ukryj na liście ćwiczeń')} value={!!e.hidden} onChange={(hidden) => patch({ hidden })} />}
       <button className="primary" disabled={!name || clash} onClick={save}>{L('Save', 'Zapisz')}</button>
       {exercise?.custom && !used && (
@@ -165,5 +158,3 @@ export function ExerciseForm({ exercise, onClose, onSaved }: { exercise?: Exerci
   );
 }
 
-export const REST = [0, 30, 45, 60, 75, 90, 120, 150, 180, 210, 240, 300];
-export const restLabel = (s: number) => (s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : L('no rest', 'bez przerwy'));
