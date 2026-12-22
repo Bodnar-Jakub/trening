@@ -33,7 +33,7 @@ Powiadomienia nie są potrzebne, więc główna wada wybranego podejścia odpada
 
 ## Ekrany
 
-Dolny pasek: **Trening**, **Historia**, **Postępy**, **Ćwiczenia**. Ustawienia pod ikoną na ekranie Trening. Interfejs po polsku, kilogramy, układ na telefon, motyw ciemny, z możliwością włączenia jasnego.
+Dolny pasek: **Trening**, **Historia**, **Postępy**, **Ćwiczenia**. Ustawienia pod ikoną na ekranie Trening. Interfejs domyślnie po angielsku, polski do wyboru w ustawieniach (dotyczy też nazw ćwiczeń); kilogramy, układ na telefon, motyw ciemny, z możliwością włączenia jasnego.
 
 ### Trening (start)
 - „Pusty trening” i lista planów w folderach. Plan można utworzyć, edytować, zduplikować, przenieść i usunąć.

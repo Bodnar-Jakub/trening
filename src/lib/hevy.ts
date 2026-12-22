@@ -1,3 +1,4 @@
+import { L } from './i18n';
 import { defaultGymSpecific } from '../catalog';
 import { uid, type Equipment, type Exercise, type SetRow, type SetType, type Workout } from '../types';
 import { parseNum, round2 } from './calc';
@@ -27,7 +28,7 @@ export function parseCsv(text: string): Row[] {
     else if (c === '\n') { endRow(); start = line; }
     else if (c !== '\r') cell += c;
   }
-  if (quoted) throw new Error(`Wiersz ${start}: niezamknięty cudzysłów. Plik może być ucięty.`);
+  if (quoted) throw new Error(L(`Row ${start}: unclosed quote. The file may be cut off.`, `Wiersz ${start}: niezamknięty cudzysłów. Plik może być ucięty.`));
   endRow();
   return rows;
 }
@@ -56,12 +57,12 @@ export interface HevyData { workouts: HevyWorkout[]; skipped: Record<string, num
 
 export function parseHevy(text: string): HevyData {
   const [head, ...rows] = parseCsv(text);
-  if (!head) throw new Error('Plik jest pusty.');
+  if (!head) throw new Error(L('The file is empty.', 'Plik jest pusty.'));
   const col = new Map(head.cells.map((h, i) => [h.trim().toLowerCase(), i]));
   const lbs = !col.has('weight_kg') && col.has('weight_lbs');
   const missing = ['title', 'start_time', 'end_time', 'exercise_title', 'set_type', 'reps'].filter((c) => !col.has(c));
   if (!lbs && !col.has('weight_kg')) missing.push('weight_kg');
-  if (missing.length) throw new Error(`To nie wygląda na eksport treningów z Hevy. Brakuje kolumn: ${missing.join(', ')}.`);
+  if (missing.length) throw new Error(L(`This does not look like a Hevy workout export. Missing columns: ${missing.join(', ')}.`, `To nie wygląda na eksport treningów z Hevy. Brakuje kolumn: ${missing.join(', ')}.`));
 
   const out = new Map<string, HevyWorkout>();
   const skipped: Record<string, number> = {};
@@ -71,14 +72,14 @@ export function parseHevy(text: string): HevyData {
       const t = get(c).trim();
       if (!t) return undefined;
       const v = parseNum(t);
-      if (v === undefined) throw new Error(`Wiersz ${line}: „${t}” w kolumnie ${c} nie jest liczbą.`);
+      if (v === undefined) throw new Error(L(`Row ${line}: “${t}” in column ${c} is not a number.`, `Wiersz ${line}: „${t}” w kolumnie ${c} nie jest liczbą.`));
       return v;
     };
     const start = parseDate(get('start_time'));
     const name = get('exercise_title').trim();
-    if (start === undefined) throw new Error(`Wiersz ${line}: nie rozumiem daty „${get('start_time')}”.`);
-    if (!name) throw new Error(`Wiersz ${line}: brak nazwy ćwiczenia.`);
-    const title = get('title').trim() || 'Trening';
+    if (start === undefined) throw new Error(L(`Row ${line}: cannot read the date “${get('start_time')}”.`, `Wiersz ${line}: nie rozumiem daty „${get('start_time')}”.`));
+    if (!name) throw new Error(L(`Row ${line}: exercise name is missing.`, `Wiersz ${line}: brak nazwy ćwiczenia.`));
+    const title = get('title').trim() || 'Workout';
     const kg = num(lbs ? 'weight_lbs' : 'weight_kg');
     const reps = num('reps'), sec = num('duration_seconds'), dist = num('distance_km') ?? num('distance_miles');
     if (!reps && (!sec || dist)) {
@@ -99,7 +100,7 @@ export function parseHevy(text: string): HevyData {
       reps, sec, rpe: num('rpe'), done: true,
     });
   }
-  if (!out.size) throw new Error('W pliku nie ma żadnego treningu siłowego.');
+  if (!out.size) throw new Error(L('There are no strength workouts in this file.', 'W pliku nie ma żadnego treningu siłowego.'));
   return { workouts: [...out.values()].sort((a, b) => a.start - b.start), skipped };
 }
 

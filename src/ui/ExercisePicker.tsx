@@ -1,3 +1,4 @@
+import { L } from '../lib/i18n';
 import { useMemo, useState } from 'react';
 import { defaultGymSpecific } from '../catalog';
 import { db } from '../db';
@@ -44,20 +45,20 @@ export function ExerciseList({ onPick, selected, showHidden = false }: { onPick:
   return (
     <>
       <div className="filters">
-        <div className="search"><Icon name="search" size={18} /><input type="search" placeholder="Szukaj po polsku lub angielsku" aria-label="Szukaj ćwiczenia" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+        <div className="search"><Icon name="search" size={18} /><input type="search" placeholder={L('Search in English or Polish', 'Szukaj po polsku lub angielsku')} aria-label={L('Search exercises', 'Szukaj ćwiczenia')} value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <div className="row3">
-          <MuscleSelect label="Partia" value={muscle} onChange={setMuscle} empty="Partia" />
-          <select aria-label="Sprzęt" value={eq} onChange={(e) => setEq(e.target.value as Equipment | '')}>
-            <option value="">Sprzęt</option>
+          <MuscleSelect label={L('Muscle', 'Partia')} value={muscle} onChange={setMuscle} empty={L('Muscle', 'Partia')} />
+          <select aria-label={L('Equipment', 'Sprzęt')} value={eq} onChange={(e) => setEq(e.target.value as Equipment | '')}>
+            <option value="">{L('Equipment', 'Sprzęt')}</option>
             {entries(EQUIPMENT).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
-          <select aria-label="Rodzaj" value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
-            <option value="">Rodzaj</option><option value="sbl">SBL</option><option value="custom">Własne</option>
-            {showHidden && <option value="hidden">Ukryte</option>}
+          <select aria-label={L('Type', 'Rodzaj')} value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
+            <option value="">{L('Type', 'Rodzaj')}</option><option value="sbl">SBL</option><option value="custom">{L('Custom', 'Własne')}</option>
+            {showHidden && <option value="hidden">{L('Hidden', 'Ukryte')}</option>}
           </select>
         </div>
       </div>
-      {!found.length && <Empty title="Brak ćwiczeń">Zmień filtry albo dodaj własne ćwiczenie.</Empty>}
+      {!found.length && <Empty title={L('No exercises', 'Brak ćwiczeń')}>{L('Change the filters or add a custom exercise.', 'Zmień filtry albo dodaj własne ćwiczenie.')}</Empty>}
       <ul className="list">
         {found.map((e) => (
           <li key={e.id}>
@@ -83,9 +84,9 @@ export function PickerSheet({ title, multi, onDone, onClose }: { title: string; 
   };
   return (
     <Sheet title={title} onClose={onClose} tall>
-      <button className="link" onClick={() => setCreating(true)}><Icon name="plus" size={18} /> Własne ćwiczenie</button>
+      <button className="link" onClick={() => setCreating(true)}><Icon name="plus" size={18} /> {L('Custom exercise', 'Własne ćwiczenie')}</button>
       <ExerciseList onPick={pick} selected={picked.map((e) => e.id)} />
-      {picked.length > 0 && <div className="sticky"><button className="primary" onClick={() => onDone(picked)}>Dodaj wybrane ({picked.length})</button></div>}
+      {picked.length > 0 && <div className="sticky"><button className="primary" onClick={() => onDone(picked)}>{L('Add selected', 'Dodaj wybrane')} ({picked.length})</button></div>}
       {creating && <ExerciseForm onClose={() => setCreating(false)} onSaved={(e) => { setCreating(false); pick(e); }} />}
     </Sheet>
   );
@@ -111,26 +112,26 @@ export function ExerciseForm({ exercise, onClose, onSaved }: { exercise?: Exerci
   };
   const rest = e.restSec === undefined ? '' : String(e.restSec);
   return (
-    <Sheet title={exercise ? 'Ustawienia ćwiczenia' : 'Własne ćwiczenie'} onClose={onClose}>
+    <Sheet title={exercise ? L('Exercise settings', 'Ustawienia ćwiczenia') : L('Custom exercise', 'Własne ćwiczenie')} onClose={onClose}>
       {e.custom ? (
         <>
-          <Field label="Nazwa" hint={clash ? 'Ćwiczenie o tej nazwie już istnieje.' : undefined}><input value={e.name} onChange={(x) => patch({ name: x.target.value })} /></Field>
-          <Field label="Sprzęt">
+          <Field label={L('Name', 'Nazwa')} hint={clash ? L('An exercise with this name already exists.', 'Ćwiczenie o tej nazwie już istnieje.') : undefined}><input value={e.name} onChange={(x) => patch({ name: x.target.value })} /></Field>
+          <Field label={L('Equipment', 'Sprzęt')}>
             <select value={e.equipment} onChange={(x) => {
               const equipment = x.target.value as Equipment;
               patch({ equipment, ...(!touched && { gymSpecific: defaultGymSpecific(equipment) }) });
             }}>{entries(EQUIPMENT).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
           </Field>
-          <Field label="Partia główna">
+          <Field label={L('Primary muscle', 'Partia główna')}>
             <select value={e.primary} onChange={(x) => patch({ primary: x.target.value as Muscle, secondary: e.secondary.filter((m) => m !== x.target.value) })}>
               {entries(MUSCLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           </Field>
-          <Field label="Zapisywany wynik">
+          <Field label={L('What you log', 'Zapisywany wynik')}>
             <select value={e.measure} onChange={(x) => patch({ measure: x.target.value as Measure })}>{entries(MEASURES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
           </Field>
-          <details className="more"><summary>Partie pomocnicze ({e.secondary.length})</summary>
-            <p className="hint">Liczą się za pół serii. Zaznaczaj je tylko w ciężkich ćwiczeniach złożonych.</p>
+          <details className="more"><summary>{L('Secondary muscles', 'Partie pomocnicze')} ({e.secondary.length})</summary>
+            <p className="hint">{L('These count as half a set. Select them only for heavy compound lifts.', 'Liczą się za pół serii. Zaznaczaj je tylko w ciężkich ćwiczeniach złożonych.')}</p>
             <div className="chips wrap">
               {entries(MUSCLES).filter(([k]) => k !== e.primary).map(([k, v]) => {
                 const on = e.secondary.includes(k);
@@ -140,27 +141,27 @@ export function ExerciseForm({ exercise, onClose, onSaved }: { exercise?: Exerci
           </details>
         </>
       ) : (
-        <p className="hint">{e.name}: {exerciseMeta(e)}{e.secondary.length > 0 && `. Pomocniczo: ${e.secondary.map((m) => MUSCLES[m].toLowerCase()).join(', ')}`}.</p>
+        <p className="hint">{e.name}: {exerciseMeta(e)}{e.secondary.length > 0 && `. ${L('Secondary:', 'Pomocniczo:')} ${e.secondary.map((m) => MUSCLES[m].toLowerCase()).join(', ')}`}.</p>
       )}
-      <Toggle label="Wyniki osobno dla każdej siłowni" hint="Włącz, gdy sprzęt różni się między siłowniami." value={e.gymSpecific} onChange={(v) => { setTouched(true); patch({ gymSpecific: v }); }} />
-      <Field label="Przerwa po serii">
+      <Toggle label={L('Separate results for each gym', 'Wyniki osobno dla każdej siłowni')} hint={L('Turn on when the equipment differs between gyms.', 'Włącz, gdy sprzęt różni się między siłowniami.')} value={e.gymSpecific} onChange={(v) => { setTouched(true); patch({ gymSpecific: v }); }} />
+      <Field label={L('Rest after a set', 'Przerwa po serii')}>
         <select value={rest} onChange={(x) => patch({ restSec: x.target.value === '' ? undefined : Number(x.target.value) })}>
-          <option value="">Domyślna ({restLabel(settings.restSec)})</option>
+          <option value="">{L('Default', 'Domyślna')} ({restLabel(settings.restSec)})</option>
           {REST.map((s) => <option key={s} value={s}>{restLabel(s)}</option>)}
         </select>
       </Field>
-      {exercise && <Toggle label="Ukryj na liście ćwiczeń" value={!!e.hidden} onChange={(hidden) => patch({ hidden })} />}
-      <button className="primary" disabled={!name || clash} onClick={save}>Zapisz</button>
+      {exercise && <Toggle label={L('Hide from the exercise list', 'Ukryj na liście ćwiczeń')} value={!!e.hidden} onChange={(hidden) => patch({ hidden })} />}
+      <button className="primary" disabled={!name || clash} onClick={save}>{L('Save', 'Zapisz')}</button>
       {exercise?.custom && !used && (
         <button className="danger" onClick={async () => {
-          if (!confirm(`Usunąć ćwiczenie „${e.name}”?`)) return;
+          if (!confirm(L(`Delete exercise “${e.name}”?`, `Usunąć ćwiczenie „${e.name}”?`))) return;
           location.hash = '#/exercises';
           await db.exercises.delete(e.id);
-        }}>Usuń ćwiczenie</button>
+        }}>{L('Delete exercise', 'Usuń ćwiczenie')}</button>
       )}
     </Sheet>
   );
 }
 
 export const REST = [0, 30, 45, 60, 75, 90, 120, 150, 180, 210, 240, 300];
-export const restLabel = (s: number) => (s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : 'bez przerwy');
+export const restLabel = (s: number) => (s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : L('no rest', 'bez przerwy'));

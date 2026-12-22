@@ -1,9 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import { CATALOG } from '../src/catalog';
 import { addWeeks, e1rm, parseNum, plates, setVolume, warmup, weekStart } from '../src/lib/calc';
+import { num, plain, plural, setMark } from '../src/lib/format';
+import { setLang } from '../src/lib/i18n';
 import { planDiffers, prefillItem, prevSets, setValid } from '../src/lib/history';
 import { bestRecords, exerciseSeries, muscleSets, newRecords, weekly } from '../src/lib/stats';
-import { DEFAULT_PLATES, DEFAULT_SETTINGS, type Exercise, type Item, type SetRow, type Workout } from '../src/types';
+import { mergeExercises } from '../src/store';
+import { MUSCLES, DEFAULT_PLATES, DEFAULT_SETTINGS, type Exercise, type Item, type SetRow, type Workout } from '../src/types';
 
 const ex = (en: string) => CATALOG.find((e) => e.en === en)!;
 const map = new Map<string, Exercise>(CATALOG.map((e) => [e.id, e]));
@@ -132,4 +135,16 @@ describe('statystyki', () => {
     const r = muscleSets([a], map, weekStart(day(8)));
     expect(r).toEqual({ quads: 1, chest: 1, triceps: 0.5, frontDelts: 0.5 });
   });
+});
+
+test('język: domyślnie angielski, polski do wyboru', () => {
+  const read = () => [
+    MUSCLES.chest, setMark('warmup'), num(82.5), plain(82.5),
+    plural(1, 'set', 'sets', 'seria', 'serie', 'serii'), plural(3, 'set', 'sets', 'seria', 'serie', 'serii'),
+    mergeExercises([]).find((e) => e.id === bench.id)!.name,
+  ];
+  expect(read()).toEqual(['Chest', 'W', '82.5', '82.5', '1 set', '3 sets', 'Bench Press (Barbell)']);
+  setLang('pl');
+  expect(read()).toEqual(['Klatka piersiowa', 'R', '82,5', '82,5', '1 seria', '3 serie', 'Wyciskanie sztangi leżąc']);
+  setLang('en');
 });

@@ -1,7 +1,8 @@
+import { L, names } from '../lib/i18n';
 import { useState } from 'react';
 import { blankSet, freshItem, newSet, toggleDone } from '../actions';
 import { plates, round2, warmup } from '../lib/calc';
-import { fullDate, num, setText } from '../lib/format';
+import { fullDate, num, setMark, setText } from '../lib/format';
 import { matchSet, prevSets, setValid, type Prev } from '../lib/history';
 import { useData } from '../store';
 import { DEFAULT_PLATES, uid, type Exercise, type Gym, type Item, type SetRow, type SetType } from '../types';
@@ -9,9 +10,9 @@ import { PickerSheet, REST, restLabel } from './ExercisePicker';
 import { Icon, NumInput, Sheet, TextArea } from './kit';
 
 export type Mode = 'live' | 'edit' | 'plan';
-const TYPE: Record<SetType, [string, string]> = {
-  warmup: ['R', 'Rozgrzewkowa'], normal: ['', 'Zwykła'], failure: ['U', 'Do upadku'], drop: ['D', 'Drop set'],
-};
+const TYPE = names<SetType>({
+  warmup: ['Warm-up', 'Rozgrzewkowa'], normal: ['Normal', 'Zwykła'], failure: ['To failure', 'Do upadku'], drop: ['Drop set', 'Drop set'],
+});
 const KG_LABEL = { weight_reps: 'kg', bw_added: '+kg', bw_assisted: '−kg', reps: '', time: '' } as const;
 
 interface Props {
@@ -49,9 +50,9 @@ export function Items({ items, onChange, mode, gymId, before, onSetDone }: Props
             onDone={(next) => onSetDone?.(next, ex)} />
         );
       })}
-      <button className="add" onClick={() => setPicking('add')}><Icon name="plus" size={18} /> Dodaj ćwiczenie</button>
+      <button className="add" onClick={() => setPicking('add')}><Icon name="plus" size={18} /> {L('Add exercise', 'Dodaj ćwiczenie')}</button>
       {picking && (
-        <PickerSheet title={picking === 'add' ? 'Dodaj ćwiczenia' : 'Zamień na'} multi={picking === 'add'} onClose={() => setPicking(null)}
+        <PickerSheet title={picking === 'add' ? L('Add exercises', 'Dodaj ćwiczenia') : L('Replace with', 'Zamień na')} multi={picking === 'add'} onClose={() => setPicking(null)}
           onDone={(list) => {
             setPicking(null);
             if (picking === 'add') onChange((all) => [...all, ...list.map(make)]);
@@ -89,34 +90,34 @@ function ItemCard({ item, ex, prev, mode, gymId, group, patch, onMenu, onDone }:
     <section className={`card item${group >= 0 ? ` ss ss${group % 4}` : ''}`} aria-label={ex.name}>
       <div className="item-head">
         <div>
-          {group >= 0 && <small className="ss-label">Superseria {group + 1}</small>}
+          {group >= 0 && <small className="ss-label">{L('Superset', 'Superseria')} {group + 1}</small>}
           <a href={`#/exercises/${ex.id}`}>{ex.name}</a>
         </div>
-        <button className="icon" aria-label={`Opcje: ${ex.name}`} onClick={onMenu}><Icon name="more" /></button>
+        <button className="icon" aria-label={`${L('Options:', 'Opcje:')} ${ex.name}`} onClick={onMenu}><Icon name="more" /></button>
       </div>
       {prev && !prev.sameGym && mode !== 'plan' && (
-        <p className="other">Pierwszy raz tutaj. {gymName(prev.workout.gymId)}, {fullDate(prev.workout.start)}: {prev.sets.filter((s) => s.type !== 'warmup').map((s) => setText(s, ex.measure)).join(', ')}</p>
+        <p className="other">{L('First time here.', 'Pierwszy raz tutaj.')} {gymName(prev.workout.gymId)}, {fullDate(prev.workout.start)}: {prev.sets.filter((s) => s.type !== 'warmup').map((s) => setText(s, ex.measure)).join(', ')}</p>
       )}
-      {(item.notes || noteOpen) && <TextArea label="Notatka do ćwiczenia" value={item.notes} onChange={(notes) => patch((i) => ({ ...i, notes }))} />}
-      <div className="sets" role="table" aria-label="Serie">
+      {(item.notes || noteOpen) && <TextArea label={L('Exercise note', 'Notatka do ćwiczenia')} value={item.notes} onChange={(notes) => patch((i) => ({ ...i, notes }))} />}
+      <div className="sets" role="table" aria-label={L('Sets', 'Serie')}>
         <div className="set head" role="row" style={{ gridTemplateColumns: cols }}>
-          <span role="columnheader">Seria</span><span role="columnheader">Ostatnio</span>{kg && <span role="columnheader">{kg}</span>}
-          <span role="columnheader">{timed ? 'sekundy' : 'powt.'}</span>{rpe && <span role="columnheader">RPE</span>}{mode === 'live' && <span role="columnheader"><Icon name="check" size={16} /></span>}
+          <span role="columnheader">{L('Set', 'Seria')}</span><span role="columnheader">{L('Previous', 'Ostatnio')}</span>{kg && <span role="columnheader">{kg}</span>}
+          <span role="columnheader">{timed ? L('seconds', 'sekundy') : L('reps', 'powt.')}</span>{rpe && <span role="columnheader">RPE</span>}{mode === 'live' && <span role="columnheader"><Icon name="check" size={16} /></span>}
         </div>
         {item.sets.map((s, i) => {
-          const no = s.type === 'warmup' ? 'R' : `${++n}${TYPE[s.type][0]}`;
+          const no = s.type === 'warmup' ? setMark(s.type) : `${++n}${setMark(s.type)}`;
           const m = prev?.sameGym ? matchSet(prev, item.sets, i) : undefined;
           const valid = setValid(s, ex.measure);
           return (
             <div key={s.id} role="row" className={`set${s.done && mode === 'live' ? ' done' : ''}`} style={{ gridTemplateColumns: cols }}>
-              <button className={`type t-${s.type}`} aria-label={`Seria ${no}: ${TYPE[s.type][1]}. Zmień rodzaj lub usuń`} onClick={() => setSetMenu(s.id)}>{no}</button>
+              <button className={`type t-${s.type}`} aria-label={`${L('Set', 'Seria')} ${no}: ${TYPE[s.type]}. ${L('Change type or delete', 'Zmień rodzaj lub usuń')}`} onClick={() => setSetMenu(s.id)}>{no}</button>
               <span className="prev">{m ? setText(m, ex.measure) : '–'}</span>
-              {kg && <NumInput label={`Seria ${no}, kg`} value={s.kg} onChange={(v) => edit(s.id, { kg: v })} />}
+              {kg && <NumInput label={`${L('Set', 'Seria')} ${no}, kg`} value={s.kg} onChange={(v) => edit(s.id, { kg: v })} />}
               {timed
-                ? <NumInput label={`Seria ${no}, sekundy`} decimal={false} value={s.sec} onChange={(v) => edit(s.id, { sec: v })} />
-                : <NumInput label={`Seria ${no}, powtórzenia`} decimal={false} value={s.reps} onChange={(v) => edit(s.id, { reps: v })} />}
+                ? <NumInput label={`${L('Set', 'Seria')} ${no}, ${L('seconds', 'sekundy')}`} decimal={false} value={s.sec} onChange={(v) => edit(s.id, { sec: v })} />
+                : <NumInput label={`${L('Set', 'Seria')} ${no}, ${L('reps', 'powtórzenia')}`} decimal={false} value={s.reps} onChange={(v) => edit(s.id, { reps: v })} />}
               {rpe && (
-                <select className="rpe" aria-label={`Seria ${no}, RPE`} value={s.rpe ?? ''} onChange={(e) => {
+                <select className="rpe" aria-label={`${L('Set', 'Seria')} ${no}, RPE`} value={s.rpe ?? ''} onChange={(e) => {
                   const v = e.target.value ? Number(e.target.value) : undefined;
                   patch((it) => ({ ...it, sets: it.sets.map((x) => (x.id === s.id ? { ...x, rpe: v } : x)) }));
                 }}>
@@ -125,7 +126,7 @@ function ItemCard({ item, ex, prev, mode, gymId, group, patch, onMenu, onDone }:
                 </select>
               )}
               {mode === 'live' && (
-                <button className="tick" aria-pressed={s.done} aria-label={`Zatwierdź serię ${no}`} disabled={!s.done && !valid} onClick={() => {
+                <button className="tick" aria-pressed={s.done} aria-label={`${L('Complete set', 'Zatwierdź serię')} ${no}`} disabled={!s.done && !valid} onClick={() => {
                   patch((it) => toggleDone(it, s.id, ex));
                   if (!s.done) onDone(item);
                 }}><Icon name="check" /></button>
@@ -135,19 +136,19 @@ function ItemCard({ item, ex, prev, mode, gymId, group, patch, onMenu, onDone }:
         })}
       </div>
       <div className="item-foot">
-        <button onClick={() => patch((i) => ({ ...i, sets: [...i.sets, mode === 'live' ? newSet(i, ex, gymId, workouts) : { ...(i.sets.at(-1) ?? blankSet()), id: uid(), rpe: undefined, auto: false }] }))}><Icon name="plus" size={16} /> Seria</button>
-        {!item.notes && !noteOpen && <button onClick={() => setNoteOpen(true)}>Notatka</button>}
+        <button onClick={() => patch((i) => ({ ...i, sets: [...i.sets, mode === 'live' ? newSet(i, ex, gymId, workouts) : { ...(i.sets.at(-1) ?? blankSet()), id: uid(), rpe: undefined, auto: false }] }))}><Icon name="plus" size={16} /> {L('Set', 'Seria')}</button>
+        {!item.notes && !noteOpen && <button onClick={() => setNoteOpen(true)}>{L('Note', 'Notatka')}</button>}
       </div>
       {cur && (
-        <Sheet title="Rodzaj serii" onClose={() => setSetMenu(null)}>
+        <Sheet title={L('Set type', 'Rodzaj serii')} onClose={() => setSetMenu(null)}>
           <div className="menu">
             {(Object.keys(TYPE) as SetType[]).map((t) => (
               <button key={t} aria-pressed={cur.type === t} onClick={() => {
                 patch((i) => ({ ...i, sets: i.sets.map((s) => (s.id === cur.id ? { ...s, type: t } : s)) }));
                 setSetMenu(null);
-              }}><b className={`type t-${t}`}>{TYPE[t][0] || '1'}</b>{TYPE[t][1]}</button>
+              }}><b className={`type t-${t}`}>{setMark(t) || '1'}</b>{TYPE[t]}</button>
             ))}
-            <button className="danger" onClick={() => { patch((i) => ({ ...i, sets: i.sets.filter((s) => s.id !== cur.id) })); setSetMenu(null); }}>Usuń serię</button>
+            <button className="danger" onClick={() => { patch((i) => ({ ...i, sets: i.sets.filter((s) => s.id !== cur.id) })); setSetMenu(null); }}>{L('Delete set', 'Usuń serię')}</button>
           </div>
         </Sheet>
       )}
@@ -197,15 +198,15 @@ function ItemMenu({ item, ex, items, mode, gym, onChange, onReplace, onClose }: 
   return (
     <Sheet title={ex.name} onClose={onClose}>
       <div className="menu">
-        <div className="pair"><button disabled={at === 0} onClick={() => move(-1)}>Przesuń wyżej</button><button disabled={!next} onClick={() => move(1)}>Przesuń niżej</button></div>
-        {ex.measure === 'weight_reps' && <button onClick={() => setView('warmup')}>Dodaj serie rozgrzewkowe</button>}
-        {(ex.equipment === 'barbell' || ex.equipment === 'smith' || ex.equipment === 'machine') && <button onClick={() => setView('plates')}>Kalkulator talerzy</button>}
-        <label className="menu-field">Przerwa
+        <div className="pair"><button disabled={at === 0} onClick={() => move(-1)}>{L('Move up', 'Przesuń wyżej')}</button><button disabled={!next} onClick={() => move(1)}>{L('Move down', 'Przesuń niżej')}</button></div>
+        {ex.measure === 'weight_reps' && <button onClick={() => setView('warmup')}>{L('Add warm-up sets', 'Dodaj serie rozgrzewkowe')}</button>}
+        {(ex.equipment === 'barbell' || ex.equipment === 'smith' || ex.equipment === 'machine') && <button onClick={() => setView('plates')}>{L('Plate calculator', 'Kalkulator talerzy')}</button>}
+        <label className="menu-field">{L('Rest', 'Przerwa')}
           <select value={item.restSec ?? ''} onChange={(e) => {
             const v = e.target.value === '' ? undefined : Number(e.target.value);
             onChange((all) => all.map((i) => (i.id === item.id ? { ...i, restSec: v } : i)));
           }}>
-            <option value="">Jak w ćwiczeniu ({restLabel(ex.restSec ?? settings.restSec)})</option>
+            <option value="">{L('Same as exercise', 'Jak w ćwiczeniu')} ({restLabel(ex.restSec ?? settings.restSec)})</option>
             {REST.map((s) => <option key={s} value={s}>{restLabel(s)}</option>)}
           </select>
         </label>
@@ -213,13 +214,13 @@ function ItemMenu({ item, ex, items, mode, gym, onChange, onReplace, onClose }: 
           const id = item.superset ?? next.superset ?? uid();
           const merge = [item.superset, next.superset].filter(Boolean);
           return all.map((i) => (i.id === item.id || i.id === next.id || merge.includes(i.superset) ? { ...i, superset: id } : i));
-        })}>Połącz z następnym w superserię</button>}
-        {item.superset && <button onClick={() => act((all) => all.map((i) => (i.id === item.id ? { ...i, superset: undefined } : i)))}>Wyjmij z superserii</button>}
-        <button onClick={onReplace}>Zamień ćwiczenie</button>
+        })}>{L('Superset with next exercise', 'Połącz z następnym w superserię')}</button>}
+        {item.superset && <button onClick={() => act((all) => all.map((i) => (i.id === item.id ? { ...i, superset: undefined } : i)))}>{L('Remove from superset', 'Wyjmij z superserii')}</button>}
+        <button onClick={onReplace}>{L('Replace exercise', 'Zamień ćwiczenie')}</button>
         <button className="danger" onClick={() => {
-          if (mode === 'live' && item.sets.some((s) => s.done) && !confirm(`Usunąć „${ex.name}” razem z zapisanymi seriami?`)) return;
+          if (mode === 'live' && item.sets.some((s) => s.done) && !confirm(L(`Delete “${ex.name}” and its completed sets?`, `Usunąć „${ex.name}” razem z zapisanymi seriami?`))) return;
           act((all) => all.filter((i) => i.id !== item.id));
-        }}>Usuń ćwiczenie</button>
+        }}>{L('Delete exercise', 'Usuń ćwiczenie')}</button>
       </div>
     </Sheet>
   );
@@ -231,20 +232,20 @@ function PlatesSheet({ start, gym, onClose }: { start?: number; gym?: Gym; onClo
   const [bar, setBar] = useState<number | undefined>(gym?.bar ?? 20);
   const r = target !== undefined ? plates(Math.min(target, 1000), bar ?? 0, gym?.plates ?? DEFAULT_PLATES) : undefined;
   return (
-    <Sheet title="Kalkulator talerzy" onClose={onClose}>
+    <Sheet title={L('Plate calculator', 'Kalkulator talerzy')} onClose={onClose}>
       <div className="row2">
-        <div className="field"><span>Ciężar razem (kg)</span><NumInput label="Ciężar razem" value={target} onChange={setTarget} /></div>
-        <div className="field"><span>Gryf (kg)</span><NumInput label="Gryf" value={bar} onChange={setBar} /></div>
+        <div className="field"><span>{L('Total weight (kg)', 'Ciężar razem (kg)')}</span><NumInput label={L('Total weight', 'Ciężar razem')} value={target} onChange={setTarget} /></div>
+        <div className="field"><span>{L('Bar (kg)', 'Gryf (kg)')}</span><NumInput label={L('Bar', 'Gryf')} value={bar} onChange={setBar} /></div>
       </div>
       {r && (
         <>
           <div className="bar" aria-hidden="true">{r.side.map((p, i) => <i key={i} style={{ height: PLATE_H.find(([k]) => p >= k)![1] }}>{num(p)}</i>)}</div>
-          <p className="big">{r.side.length ? `Na stronę: ${r.side.map((p) => num(p)).join(' + ')}` : 'Sam gryf'}</p>
-          {r.missing > 0 && <p className="hint">Tego ciężaru nie złożysz. Najbliżej: {num(r.total)} kg, brakuje {num(r.missing)} kg.</p>}
-          {r.missing < 0 && <p className="hint">Sam gryf waży więcej: {num(r.total)} kg.</p>}
+          <p className="big">{r.side.length ? `${L('Per side:', 'Na stronę:')} ${r.side.map((p) => num(p)).join(' + ')}` : L('Just the bar', 'Sam gryf')}</p>
+          {r.missing > 0 && <p className="hint">{L(`You cannot load this weight. Closest: ${num(r.total)} kg, ${num(r.missing)} kg short.`, `Tego ciężaru nie złożysz. Najbliżej: ${num(r.total)} kg, brakuje ${num(r.missing)} kg.`)}</p>}
+          {r.missing < 0 && <p className="hint">{L('The bar alone weighs more:', 'Sam gryf waży więcej:')} {num(r.total)} kg.</p>}
         </>
       )}
-      <p className="hint">Talerze: {gym ? gym.name : 'standardowy zestaw'}. Zmienisz je w ustawieniach siłowni.</p>
+      <p className="hint">{L('Plates:', 'Talerze:')} {gym ? gym.name : L('standard set', 'standardowy zestaw')}. {L('Change them in the gym settings.', 'Zmienisz je w ustawieniach siłowni.')}</p>
     </Sheet>
   );
 }
@@ -255,14 +256,14 @@ function WarmupSheet({ work, bar, onApply, onClose }: { work?: number; bar: numb
   const [b, setB] = useState<number | undefined>(bar);
   const sets = kg ? warmup(kg, b ?? 0, settings.warmup) : [];
   return (
-    <Sheet title="Serie rozgrzewkowe" onClose={onClose}>
+    <Sheet title={L('Warm-up sets', 'Serie rozgrzewkowe')} onClose={onClose}>
       <div className="row2">
-        <div className="field"><span>Ciężar roboczy (kg)</span><NumInput label="Ciężar roboczy" value={kg} onChange={setKg} /></div>
-        <div className="field"><span>Pusty gryf (kg)</span><NumInput label="Pusty gryf" value={b} onChange={setB} /></div>
+        <div className="field"><span>{L('Working weight (kg)', 'Ciężar roboczy (kg)')}</span><NumInput label={L('Working weight', 'Ciężar roboczy')} value={kg} onChange={setKg} /></div>
+        <div className="field"><span>{L('Empty bar (kg)', 'Pusty gryf (kg)')}</span><NumInput label={L('Empty bar', 'Pusty gryf')} value={b} onChange={setB} /></div>
       </div>
-      {sets.length > 0 ? <ul className="plain">{sets.map((s) => <li key={s.kg}><b>{num(s.kg)} kg</b> × {s.reps}<small>{Math.round((s.kg / kg!) * 100)}%</small></li>)}</ul> : <p className="hint">Wpisz ciężar roboczy, większy niż gryf.</p>}
-      <button className="primary" disabled={!sets.length} onClick={() => onApply(sets.map((s) => ({ kg: round2(s.kg), reps: s.reps })))}>Wstaw na początek</button>
-      <p className="hint">Zastąpi niewykonane serie rozgrzewkowe. Procenty zmienisz w ustawieniach.</p>
+      {sets.length > 0 ? <ul className="plain">{sets.map((s) => <li key={s.kg}><b>{num(s.kg)} kg</b> × {s.reps}<small>{Math.round((s.kg / kg!) * 100)}%</small></li>)}</ul> : <p className="hint">{L('Enter a working weight heavier than the bar.', 'Wpisz ciężar roboczy, większy niż gryf.')}</p>}
+      <button className="primary" disabled={!sets.length} onClick={() => onApply(sets.map((s) => ({ kg: round2(s.kg), reps: s.reps })))}>{L('Insert at the start', 'Wstaw na początek')}</button>
+      <p className="hint">{L('Replaces warm-up sets you have not done yet. Change the percentages in Settings.', 'Zastąpi niewykonane serie rozgrzewkowe. Procenty zmienisz w ustawieniach.')}</p>
     </Sheet>
   );
 }

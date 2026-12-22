@@ -1,3 +1,4 @@
+import { L } from './lib/i18n';
 import { db, patchSettings } from './db';
 import { matchSet, prefillItem, prevSets, setValid } from './lib/history';
 import { setActive, type Data } from './store';
@@ -40,7 +41,7 @@ export async function startWorkout(d: Data, gymId: string | undefined, from?: { 
     blankSet({ type: s.type, target: { kg: s.kg, reps: s.reps, sec: s.sec } }));
   await setActive({
     id: uid(),
-    name: from?.name ?? (h < 12 ? 'Trening poranny' : h < 18 ? 'Trening popołudniowy' : 'Trening wieczorny'),
+    name: from?.name ?? (h < 12 ? L('Morning workout', 'Trening poranny') : h < 18 ? L('Afternoon workout', 'Trening popołudniowy') : L('Evening workout', 'Trening wieczorny')),
     start: Date.now(), end: 0, notes: '', gymId, planId: from?.planId,
     items: refill(items, gymId, d),
   });

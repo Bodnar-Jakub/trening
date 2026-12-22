@@ -1,3 +1,4 @@
+import { L } from '../lib/i18n';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { parseNum } from '../lib/calc';
@@ -20,7 +21,7 @@ export const Icon = ({ name, size = 22 }: { name: keyof typeof PATHS; size?: num
 
 export const Header = ({ title, backTo, children }: { title: ReactNode; backTo?: string; children?: ReactNode }) => (
   <header className="top">
-    {backTo !== undefined && <button className="icon" aria-label="Wstecz" onClick={() => back(backTo)}><Icon name="back" /></button>}
+    {backTo !== undefined && <button className="icon" aria-label={L('Back', 'Wstecz')} onClick={() => back(backTo)}><Icon name="back" /></button>}
     <h1>{title}</h1>
     {children}
   </header>
@@ -41,7 +42,7 @@ export function Sheet({ title, onClose, children, tall }: { title: string; onClo
       <div className="sheet-in">
         <div className="sheet-head">
           <h2 id={id}>{title}</h2>
-          <button className="icon" aria-label="Zamknij" onClick={onClose}><Icon name="close" /></button>
+          <button className="icon" aria-label={L('Close', 'Zamknij')} onClick={onClose}><Icon name="close" /></button>
         </div>
         {children}
       </div>

@@ -40,7 +40,68 @@ const finish = async (p) => {
 const gymBtn = (p, name) => p.getByRole('group', { name: 'Siłownia' }).getByRole('button', { name, exact: true });
 const LEG = 'Prostowanie nóg na maszynie', BENCH = 'Wyciskanie sztangi leżąc';
 
+// Pozostałe scenariusze działają po polsku; ten pilnuje domyślnego angielskiego.
+const POLISH = /[ąćęłńóśźż]|\b(seria|serie|serii|dodaj|zapisz|historia|kopia|siłownia|partia|powt|tydzie|plany|zakres|nazwa|dane|wynik|usu|gryf|talerze|przerwa|ostatnio|sekundy|razem|wszystkie|brak)\b/i;
+const noPolish = async (p, where) => {
+  const text = await p.evaluate(() => {
+    const attrs = [...document.querySelectorAll('[aria-label],[placeholder]')].flatMap((e) => [e.getAttribute('aria-label'), e.getAttribute('placeholder')]);
+    return [document.body.innerText, ...attrs.filter(Boolean)].join('\n').split('\n');
+  });
+  assert.deepEqual(text.filter((t) => POLISH.test(t)), [], `polski tekst: ${where}`);
+};
+
 const tests = {
+  async english(p) {
+    assert.equal(await p.evaluate(() => document.documentElement.lang), 'en');
+    await noPolish(p, 'start');
+    if (SHOTS) await p.screenshot({ path: `${SHOTS}/en-start.png` });
+    await p.getByRole('button', { name: 'Gym', exact: true }).click();
+    await noPolish(p, 'siłownia');
+    await p.getByLabel('Name', { exact: true }).fill('Downtown');
+    await p.getByRole('button', { name: 'Save', exact: true }).click();
+    await p.getByRole('button', { name: 'Empty workout' }).click();
+    await p.getByRole('button', { name: 'Add exercise' }).click();
+    await p.getByLabel('Search exercises').fill('wyciskanie sztangi leżąc');
+    await p.getByRole('dialog').getByRole('button', { name: /^Bench Press \(Barbell\)/ }).click();
+    await p.getByLabel('Search exercises').fill('');
+    await noPolish(p, 'lista ćwiczeń');
+    await p.getByRole('button', { name: /Add selected/ }).click();
+    await p.getByLabel('Set 1, kg').fill('82.5');
+    await p.getByLabel('Set 1, reps').fill('8');
+    await p.getByLabel('Complete set 1').click();
+    assert.equal(await p.getByLabel('Set 2, kg').inputValue(), '82.5');
+    await noPolish(p, 'trening');
+    if (SHOTS) await p.screenshot({ path: `${SHOTS}/en-workout.png` });
+    const menu = () => p.getByRole('button', { name: /^Options/ }).click();
+    const close = () => p.getByRole('button', { name: 'Close', exact: true }).click();
+    await menu(); await noPolish(p, 'menu');
+    await p.getByRole('button', { name: 'Plate calculator' }).click(); await noPolish(p, 'talerze'); await close();
+    await menu(); await p.getByRole('button', { name: 'Add warm-up sets' }).click(); await noPolish(p, 'rozgrzewka'); await close();
+    await p.getByRole('button', { name: /Change type/ }).first().click(); await noPolish(p, 'rodzaj serii'); await close();
+    await p.getByRole('button', { name: 'Finish', exact: true }).click(); await noPolish(p, 'podsumowanie');
+    await p.getByRole('button', { name: 'Save workout' }).click();
+    await p.getByRole('button', { name: 'Repeat this workout' }).waitFor();
+    await noPolish(p, 'sesja');
+    await p.getByRole('button', { name: 'Edit', exact: true }).click(); await noPolish(p, 'edycja');
+    await p.getByRole('button', { name: 'Cancel' }).click();
+    for (const path of ['history', 'progress', 'exercises', 'exercises/bench-press-barbell', 'plan/new', 'import', 'active']) {
+      await p.goto(`${URL}#/${path}`);
+      await p.locator('header.top').waitFor();
+      await noPolish(p, path);
+      if (SHOTS && path === 'progress') await p.screenshot({ path: `${SHOTS}/en-progress.png` });
+    }
+    await p.goto(`${URL}#/exercises`);
+    await p.getByRole('button', { name: 'Custom exercise' }).click(); await noPolish(p, 'własne ćwiczenie'); await close();
+    await p.goto(`${URL}#/settings`);
+    await p.locator('.steps').waitFor();
+    await noPolish(p, 'ustawienia');
+    if (SHOTS) await p.screenshot({ path: `${SHOTS}/en-settings.png` });
+    await p.getByRole('button', { name: 'Polski' }).click();
+    await p.getByRole('heading', { name: 'Ustawienia' }).waitFor();
+    await p.reload();
+    await p.getByRole('heading', { name: 'Ustawienia' }).waitFor();
+  },
+
   async silownie(p) {
     await addGym(p, 'Centrum');
     await addGym(p, 'Osiedle');
@@ -222,13 +283,19 @@ const results = await Promise.all(Object.entries(tests).map(async ([name, run]) 
   p.on('dialog', (d) => d.accept());
   try {
     await p.goto(URL);
-    await p.getByRole('heading', { name: 'Trening' }).waitFor();
+    await p.getByRole('heading', { name: 'Workout' }).waitFor();
+    if (name !== 'english') {
+      await p.getByRole('link', { name: 'Settings' }).click();
+      await p.getByRole('button', { name: 'Polski' }).click();
+      await p.getByRole('link', { name: 'Trening', exact: true }).click();
+      await p.getByRole('heading', { name: 'Trening' }).waitFor();
+    }
     await run(p, ctx);
     assert.deepEqual(errors, []);
     return console.log(`✓ ${name}`), true;
   } catch (e) {
     if (SHOTS) await p.screenshot({ path: `${SHOTS}/blad-${name}.png` }).catch(() => {});
-    return console.log(`✗ ${name}\n${e.message.slice(0, 500)}\n${errors.join('\n')}\n${e.stack.split('\n').filter((l) => l.includes('run.mjs')).join('\n')}`), false;
+    return console.log(`✗ ${name}\n${e.message.slice(0, 700)}\n${errors.join('\n')}\n${e.stack.split('\n').filter((l) => l.includes('run.mjs')).join('\n')}`), false;
   }
 }));
 await browser.close();

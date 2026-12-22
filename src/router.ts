@@ -1,3 +1,4 @@
+import { L } from './lib/i18n';
 import { useEffect, useSyncExternalStore } from 'react';
 
 let hash = location.hash;
@@ -6,11 +7,11 @@ let guarded = false;
 let depth = 0;
 let pushed = false;
 const subs = new Set<() => void>();
-export const LEAVE = 'Masz niezapisane zmiany. Wyjść bez zapisywania?';
+const leave = () => L('You have unsaved changes. Leave without saving?', 'Masz niezapisane zmiany. Wyjść bez zapisywania?');
 
 window.addEventListener('hashchange', () => {
   if (location.hash === hash) return;
-  if (guarded && !confirm(LEAVE)) {
+  if (guarded && !confirm(leave())) {
     history.pushState(null, '', hash);
     return;
   }

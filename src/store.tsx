@@ -1,3 +1,4 @@
+import { getLang, L, setLang } from './lib/i18n';
 import { liveQuery } from 'dexie';
 import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { CATALOG } from './catalog';
@@ -17,9 +18,12 @@ export interface Data {
 }
 
 export function mergeExercises(rows: ExerciseRow[]): Exercise[] {
-  const by = new Map<string, Exercise>(CATALOG.map((e) => [e.id, e]));
+  const by = new Map<string, Exercise>(
+    // Druga nazwa zostaje wśród innych nazw, więc wyszukiwanie i import działają w obu językach.
+    CATALOG.map((e) => [e.id, { ...e, name: L(e.en!, e.name), aliases: [...e.aliases!, e.name] }]),
+  );
   for (const r of rows) if (by.has(r.id) || r.custom) by.set(r.id, { ...by.get(r.id), ...r } as Exercise);
-  return [...by.values()].sort((a, b) => a.name.localeCompare(b.name, 'pl'));
+  return [...by.values()].sort((a, b) => a.name.localeCompare(b.name, getLang()));
 }
 
 const Ctx = createContext<Data | null>(null);
@@ -44,11 +48,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
     return () => subs.forEach((s) => s.unsubscribe());
   }, []);
   const { rows, workouts, plans, gyms, settings } = raw;
-  const exercises = useMemo(() => mergeExercises(rows ?? []), [rows]);
+  if (settings) setLang(settings.lang);
+  const lang = settings?.lang;
+  const exercises = useMemo(() => mergeExercises(rows ?? []), [rows, lang]);
   const exs = useMemo(() => new Map(exercises.map((e) => [e.id, e])), [exercises]);
-  if (error) return <p className="fatal">Nie udało się otworzyć danych: {error}</p>;
+  if (error) return <p className="fatal">{L('Could not open your data:', 'Nie udało się otworzyć danych:')} {error}</p>;
   if (!rows || !workouts || !plans || !gyms || !settings) return null;
-  const gymName = (id?: string) => gyms.find((g) => g.id === id)?.name ?? 'Bez siłowni';
+  const gymName = (id?: string) => gyms.find((g) => g.id === id)?.name ?? L('No gym', 'Bez siłowni');
   return (
     <Ctx.Provider value={{ exs, exercises, workouts, gyms, settings, gymName, plans: [...plans].sort((a, b) => a.order - b.order) }}>
       {children}

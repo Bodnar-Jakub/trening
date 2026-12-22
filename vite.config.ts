@@ -13,8 +13,8 @@ export default defineConfig({
       manifest: {
         name: 'Trening',
         short_name: 'Trening',
-        description: 'Dziennik treningów siłowych',
-        lang: 'pl',
+        description: 'Strength training log',
+        lang: 'en',
         display: 'standalone',
         orientation: 'portrait',
         start_url: './',

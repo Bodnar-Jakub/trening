@@ -1,3 +1,4 @@
+import { L, locale } from '../lib/i18n';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 
 function useWidth() {
@@ -22,13 +23,13 @@ function ticks(min: number, max: number) {
     if (v >= max - 1e-9) return out;
   }
 }
-const axis = (v: number, compact: boolean) => (compact && v ? `${(v / 1000).toLocaleString('pl-PL')} tys.` : v.toLocaleString('pl-PL', { useGrouping: false }));
+const axis = (v: number, compact: boolean) => (compact && v ? `${(v / 1000).toLocaleString(locale())}${L('K', ' tys.')}` : v.toLocaleString(locale(), { useGrouping: false }));
 
 const H = 180, TOP = 14, BOTTOM = 22;
 
 const Table = ({ head, rows }: { head: string[]; rows: string[][] }) => (
   <details className="table">
-    <summary>Pokaż jako tabelę</summary>
+    <summary>{L('Show as table', 'Pokaż jako tabelę')}</summary>
     <div><table>
       <thead><tr>{head.map((h) => <th key={h}>{h}</th>)}</tr></thead>
       <tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody>
@@ -51,8 +52,8 @@ export function LineChart({ series, label, fmt, fmtT }: { series: Series[]; labe
   const t0 = Math.min(...ts), t1 = Math.max(...ts);
   const yt = ticks(Math.min(...vs), Math.max(...vs));
   const lo = yt[0], hi = yt.at(-1)!, compact = hi >= 10000;
-  const L = compact ? 52 : 38, R = 12;
-  const x = (t: number) => (t1 === t0 ? (L + w - R) / 2 : L + ((t - t0) / (t1 - t0)) * (w - L - R));
+  const PAD = compact ? 52 : 38, R = 12;
+  const x = (t: number) => (t1 === t0 ? (PAD + w - R) / 2 : PAD + ((t - t0) / (t1 - t0)) * (w - PAD - R));
   const y = (v: number) => TOP + (1 - (v - lo) / (hi - lo)) * (H - TOP - BOTTOM);
   const move = (e: PointerEvent) => {
     const b = ref.current!.getBoundingClientRect();
@@ -71,8 +72,8 @@ export function LineChart({ series, label, fmt, fmtT }: { series: Series[]; labe
       <div ref={ref} className="plot" onPointerMove={move} onPointerDown={move} onPointerLeave={() => setHit(null)}>
         {w > 0 && (
           <svg width={w} height={H} role="img" aria-label={label}>
-            {yt.map((v) => <g key={v}><line x1={L} x2={w - R} y1={y(v)} y2={y(v)} className="grid" /><text x={L - 6} y={y(v) + 4} textAnchor="end">{axis(v, compact)}</text></g>)}
-            <text x={L} y={H - 4}>{fmtT(t0)}</text>
+            {yt.map((v) => <g key={v}><line x1={PAD} x2={w - R} y1={y(v)} y2={y(v)} className="grid" /><text x={PAD - 6} y={y(v) + 4} textAnchor="end">{axis(v, compact)}</text></g>)}
+            <text x={PAD} y={H - 4}>{fmtT(t0)}</text>
             {t1 !== t0 && <text x={w - R} y={H - 4} textAnchor="end">{fmtT(t1)}</text>}
             {cur && <line x1={x(cur.t)} x2={x(cur.t)} y1={TOP} y2={H - BOTTOM} className="cross" />}
             {series.map((s) => (
@@ -86,7 +87,7 @@ export function LineChart({ series, label, fmt, fmtT }: { series: Series[]; labe
         )}
         {cur && <Tip x={x(cur.t)} w={w} lines={[fmt(cur.value), fmtT(cur.t), ...(series.length > 1 ? [series[hit.s].label] : [])]} />}
       </div>
-      <Table head={['Data', ...(series.length > 1 ? ['Siłownia'] : []), 'Wynik']}
+      <Table head={[L('Date', 'Data'), ...(series.length > 1 ? [L('Gym', 'Siłownia')] : []), L('Result', 'Wynik')]}
         rows={[...all].sort((a, b) => b.t - a.t).map((p) => [fmtT(p.t), ...(series.length > 1 ? [series[p.s].label] : []), fmt(p.value)])} />
     </figure>
   );
@@ -97,11 +98,11 @@ export function Columns({ data, label, fmt, fmtT }: { data: { t: number; value: 
   const [hit, setHit] = useState<number | null>(null);
   const yt = ticks(0, Math.max(...data.map((d) => d.value), 1)).filter(Number.isInteger);
   const hi = yt.at(-1)!, compact = hi >= 10000;
-  const L = compact ? 52 : 38, R = 4;
-  const slot = (w - L - R) / data.length, bw = Math.min(24, Math.max(1, slot - (slot > 4 ? 2 : 0.5)));
+  const PAD = compact ? 52 : 38, R = 4;
+  const slot = (w - PAD - R) / data.length, bw = Math.min(24, Math.max(1, slot - (slot > 4 ? 2 : 0.5)));
   const y = (v: number) => TOP + (1 - v / hi) * (H - TOP - BOTTOM);
   const move = (e: PointerEvent) => {
-    const i = Math.floor((e.clientX - ref.current!.getBoundingClientRect().left - L) / slot);
+    const i = Math.floor((e.clientX - ref.current!.getBoundingClientRect().left - PAD) / slot);
     setHit(i >= 0 && i < data.length ? i : null);
   };
   const cur = hit !== null ? data[hit] : undefined;
@@ -110,20 +111,20 @@ export function Columns({ data, label, fmt, fmtT }: { data: { t: number; value: 
       <div ref={ref} className="plot" onPointerMove={move} onPointerDown={move} onPointerLeave={() => setHit(null)}>
         {w > 0 && (
           <svg width={w} height={H} role="img" aria-label={label}>
-            {yt.map((v) => <g key={v}><line x1={L} x2={w - R} y1={y(v)} y2={y(v)} className="grid" /><text x={L - 6} y={y(v) + 4} textAnchor="end">{axis(v, compact)}</text></g>)}
+            {yt.map((v) => <g key={v}><line x1={PAD} x2={w - R} y1={y(v)} y2={y(v)} className="grid" /><text x={PAD - 6} y={y(v) + 4} textAnchor="end">{axis(v, compact)}</text></g>)}
             {data.map((d, i) => {
               if (!d.value) return null;
-              const x0 = L + slot * i + (slot - bw) / 2, h = H - BOTTOM - y(d.value), r = Math.min(4, bw / 2, h);
+              const x0 = PAD + slot * i + (slot - bw) / 2, h = H - BOTTOM - y(d.value), r = Math.min(4, bw / 2, h);
               return <path key={d.t} fill="var(--s1)" opacity={hit === null || hit === i ? 1 : 0.5}
                 d={`M${x0},${H - BOTTOM}v${-(h - r)}q0,${-r} ${r},${-r}h${bw - 2 * r}q${r},0 ${r},${r}v${h - r}z`} />;
             })}
-            <text x={L} y={H - 4}>{fmtT(data[0].t)}</text>
+            <text x={PAD} y={H - 4}>{fmtT(data[0].t)}</text>
             {data.length > 1 && <text x={w - R} y={H - 4} textAnchor="end">{fmtT(data.at(-1)!.t)}</text>}
           </svg>
         )}
-        {cur && <Tip x={L + slot * (hit! + 0.5)} w={w} lines={[fmt(cur.value), `tydzień od ${fmtT(cur.t)}`]} />}
+        {cur && <Tip x={PAD + slot * (hit! + 0.5)} w={w} lines={[fmt(cur.value), `${L('week of', 'tydzień od')} ${fmtT(cur.t)}`]} />}
       </div>
-      <Table head={['Tydzień od', 'Wartość']} rows={[...data].reverse().map((d) => [fmtT(d.t), fmt(d.value)])} />
+      <Table head={[L('Week of', 'Tydzień od'), L('Value', 'Wartość')]} rows={[...data].reverse().map((d) => [fmtT(d.t), fmt(d.value)])} />
     </figure>
   );
 }

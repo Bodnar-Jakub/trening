@@ -1,46 +1,48 @@
-export const MUSCLES = {
-  chest: 'Klatka piersiowa',
-  frontDelts: 'Barki przednie',
-  sideDelts: 'Barki boczne',
-  rearDelts: 'Barki tylne',
-  lats: 'Najszerszy grzbietu',
-  upperBack: 'Górny grzbiet',
-  traps: 'Kaptury',
-  lowerBack: 'Prostowniki grzbietu',
-  biceps: 'Biceps',
-  triceps: 'Triceps',
-  forearms: 'Przedramiona',
-  quads: 'Czworogłowe uda',
-  hamstrings: 'Dwugłowe uda',
-  glutes: 'Pośladki',
-  adductors: 'Przywodziciele',
-  abductors: 'Odwodziciele',
-  hipFlexors: 'Zginacze biodra',
-  calves: 'Łydki',
-  tibialis: 'Piszczelowe',
-  abs: 'Brzuch',
-  neck: 'Szyja',
-} as const;
+import { names, type Lang } from './lib/i18n';
+
+export const MUSCLES = names({
+  chest: ['Chest', 'Klatka piersiowa'],
+  frontDelts: ['Front delts', 'Barki przednie'],
+  sideDelts: ['Side delts', 'Barki boczne'],
+  rearDelts: ['Rear delts', 'Barki tylne'],
+  lats: ['Lats', 'Najszerszy grzbietu'],
+  upperBack: ['Upper back', 'Górny grzbiet'],
+  traps: ['Traps', 'Kaptury'],
+  lowerBack: ['Lower back', 'Prostowniki grzbietu'],
+  biceps: ['Biceps', 'Biceps'],
+  triceps: ['Triceps', 'Triceps'],
+  forearms: ['Forearms', 'Przedramiona'],
+  quads: ['Quads', 'Czworogłowe uda'],
+  hamstrings: ['Hamstrings', 'Dwugłowe uda'],
+  glutes: ['Glutes', 'Pośladki'],
+  adductors: ['Adductors', 'Przywodziciele'],
+  abductors: ['Abductors', 'Odwodziciele'],
+  hipFlexors: ['Hip flexors', 'Zginacze biodra'],
+  calves: ['Calves', 'Łydki'],
+  tibialis: ['Tibialis', 'Piszczelowe'],
+  abs: ['Abs', 'Brzuch'],
+  neck: ['Neck', 'Szyja'],
+});
 export type Muscle = keyof typeof MUSCLES;
 
-export const EQUIPMENT = {
-  barbell: 'Sztanga',
-  dumbbell: 'Hantle',
-  machine: 'Maszyna',
-  cable: 'Wyciąg',
-  smith: 'Suwnica Smitha',
-  bodyweight: 'Masa ciała',
-  other: 'Inne',
-} as const;
+export const EQUIPMENT = names({
+  barbell: ['Barbell', 'Sztanga'],
+  dumbbell: ['Dumbbell', 'Hantle'],
+  machine: ['Machine', 'Maszyna'],
+  cable: ['Cable', 'Wyciąg'],
+  smith: ['Smith machine', 'Suwnica Smitha'],
+  bodyweight: ['Bodyweight', 'Masa ciała'],
+  other: ['Other', 'Inne'],
+});
 export type Equipment = keyof typeof EQUIPMENT;
 
-export const MEASURES = {
-  weight_reps: 'Ciężar i powtórzenia',
-  reps: 'Tylko powtórzenia',
-  bw_added: 'Masa ciała z obciążeniem',
-  bw_assisted: 'Masa ciała ze wspomaganiem',
-  time: 'Czas',
-} as const;
+export const MEASURES = names({
+  weight_reps: ['Weight and reps', 'Ciężar i powtórzenia'],
+  reps: ['Reps only', 'Tylko powtórzenia'],
+  bw_added: ['Bodyweight plus weight', 'Masa ciała z obciążeniem'],
+  bw_assisted: ['Assisted bodyweight', 'Masa ciała ze wspomaganiem'],
+  time: ['Time', 'Czas'],
+});
 export type Measure = keyof typeof MEASURES;
 
 export interface Exercise {
@@ -122,6 +124,7 @@ export interface Gym {
 }
 
 export interface Settings {
+  lang: Lang;
   theme: 'dark' | 'light';
   /** 0: licznik wyłączony. */
   restSec: number;
@@ -132,6 +135,7 @@ export interface Settings {
 
 export const DEFAULT_PLATES = [25, 20, 15, 10, 5, 2.5, 1.25];
 export const DEFAULT_SETTINGS: Settings = {
+  lang: 'en',
   theme: 'dark',
   restSec: 120,
   warmup: [

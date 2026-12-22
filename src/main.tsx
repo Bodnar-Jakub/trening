@@ -1,3 +1,4 @@
+import { L } from './lib/i18n';
 import { Component, StrictMode, useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
@@ -15,7 +16,7 @@ let refreshReady = false;
 let onReady = () => {};
 const updateSW = registerSW({ onNeedRefresh() { refreshReady = true; onReady(); } });
 
-const TABS = [['', 'Trening', 'dumbbell'], ['history', 'Historia', 'history'], ['progress', 'Postępy', 'chart'], ['exercises', 'Ćwiczenia', 'list']] as const;
+const tabs = () => [['', L('Workout', 'Trening'), 'dumbbell'], ['history', L('History', 'Historia'), 'history'], ['progress', L('Progress', 'Postępy'), 'chart'], ['exercises', L('Exercises', 'Ćwiczenia'), 'list']] as const;
 
 function App() {
   const [page, id] = useRoute();
@@ -27,10 +28,11 @@ function App() {
     document.documentElement.dataset.theme = settings.theme;
     document.querySelector('meta[name=theme-color]')!.setAttribute('content', settings.theme === 'dark' ? '#111310' : '#f3f4ef');
   }, [settings.theme]);
+  useEffect(() => { document.documentElement.lang = settings.lang; }, [settings.lang]);
   const focus = page === 'active' || page === 'plan';
   return (
     <>
-      {update && !active && !focus && <div className="nudge update"><p>Jest nowa wersja aplikacji.</p><button className="small" onClick={() => updateSW(true)}>Odśwież</button></div>}
+      {update && !active && !focus && <div className="nudge update"><p>{L('A new version of the app is available.', 'Jest nowa wersja aplikacji.')}</p><button className="small" onClick={() => updateSW(true)}>{L('Refresh', 'Odśwież')}</button></div>}
       {page === 'active' ? <ActiveScreen />
         : page === 'plan' ? <PlanScreen key={id} id={id} />
         : page === 'history' ? (id ? <SessionScreen key={id} id={id} /> : <HistoryScreen />)
@@ -42,7 +44,7 @@ function App() {
       {!focus && (
         <nav className="tabs">
           {active && page !== '' && <ActiveBar />}
-          <div>{TABS.map(([p, label, icon]) => <a key={p} href={`#/${p}`} aria-current={page === p ? 'page' : undefined}><Icon name={icon} /><span>{label}</span></a>)}</div>
+          <div>{tabs().map(([p, label, icon]) => <a key={p} href={`#/${p}`} aria-current={page === p ? 'page' : undefined}><Icon name={icon} /><span>{label}</span></a>)}</div>
         </nav>
       )}
     </>
@@ -52,7 +54,7 @@ function App() {
 function ActiveBar() {
   const a = useActive();
   const now = useNow(true);
-  return a ? <a className="active-bar" href="#/active"><span>{a.name || 'Trening'} · {clock((now - a.start) / 1000)}</span><b>Wróć</b></a> : null;
+  return a ? <a className="active-bar" href="#/active"><span>{a.name || L('Workout', 'Trening')} · {clock((now - a.start) / 1000)}</span><b>{L('Resume', 'Wróć')}</b></a> : null;
 }
 
 class Boundary extends Component<{ children: ReactNode }, { error?: Error }> {
@@ -60,7 +62,7 @@ class Boundary extends Component<{ children: ReactNode }, { error?: Error }> {
   static getDerivedStateFromError(error: Error) { return { error }; }
   render() {
     return this.state.error
-      ? <div className="fatal"><p>Coś poszło nie tak. Zapisane dane są bezpieczne.</p><p><small>{this.state.error.message}</small></p><button className="primary" onClick={() => { location.hash = ''; location.reload(); }}>Otwórz ponownie</button></div>
+      ? <div className="fatal"><p>{L('Something went wrong. Your saved data is safe.', 'Coś poszło nie tak. Zapisane dane są bezpieczne.')}</p><p><small>{this.state.error.message}</small></p><button className="primary" onClick={() => { location.hash = ''; location.reload(); }}>{L('Reopen', 'Otwórz ponownie')}</button></div>
       : this.props.children;
   }
 }
@@ -68,6 +70,6 @@ class Boundary extends Component<{ children: ReactNode }, { error?: Error }> {
 const root = createRoot(document.getElementById('root')!);
 loadActive().then(
   () => root.render(<StrictMode><Boundary><DataProvider><App /></DataProvider></Boundary></StrictMode>),
-  (e) => root.render(<div className="fatal"><p>Nie udało się otworzyć danych na tym urządzeniu. Tryb prywatny przeglądarki może to blokować.</p><p><small>{String(e?.message ?? e)}</small></p></div>),
+  (e) => root.render(<div className="fatal"><p>{L('Could not open data on this device. Private browsing may be blocking it.', 'Nie udało się otworzyć danych na tym urządzeniu. Tryb prywatny przeglądarki może to blokować.')}</p><p><small>{String(e?.message ?? e)}</small></p></div>),
 );
 navigator.storage?.persist?.();

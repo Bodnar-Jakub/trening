@@ -1,14 +1,15 @@
+import { L } from './i18n';
 import type { Exercise, Muscle, SetRow, Workout } from '../types';
 import { addWeeks, e1rm, setVolume, weekStart } from './calc';
 
 export type Kind = 'kg' | 'e1rm' | 'volume' | 'reps' | 'sec' | 'assist';
 export const KINDS: Record<Kind, { label: string; unit: string }> = {
-  kg: { label: 'Największy ciężar', unit: 'kg' },
-  e1rm: { label: 'Szacowane 1RM', unit: 'kg' },
-  volume: { label: 'Najlepsza seria (objętość)', unit: 'kg' },
-  reps: { label: 'Najwięcej powtórzeń', unit: 'powt.' },
-  sec: { label: 'Najdłuższy czas', unit: 's' },
-  assist: { label: 'Najmniejsze wspomaganie', unit: 'kg' },
+  kg: { get label() { return L('Heaviest weight', 'Największy ciężar'); }, unit: 'kg' },
+  e1rm: { get label() { return L('Estimated 1RM', 'Szacowane 1RM'); }, unit: 'kg' },
+  volume: { get label() { return L('Best set (volume)', 'Najlepsza seria (objętość)'); }, unit: 'kg' },
+  reps: { get label() { return L('Most reps', 'Najwięcej powtórzeń'); }, get unit() { return L('reps', 'powt.'); } },
+  sec: { get label() { return L('Longest time', 'Najdłuższy czas'); }, unit: 's' },
+  assist: { get label() { return L('Least assistance', 'Najmniejsze wspomaganie'); }, unit: 'kg' },
 };
 export type ExMap = Map<string, Exercise>;
 

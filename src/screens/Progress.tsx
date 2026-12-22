@@ -1,3 +1,4 @@
+import { L } from '../lib/i18n';
 import { useMemo, useState } from 'react';
 import { addWeeks, weekStart } from '../lib/calc';
 import { clock, date, fullDate, num, plural, setText, shortDate } from '../lib/format';
@@ -11,7 +12,7 @@ import { Chips, Empty, Header, Icon } from '../ui/kit';
 import { addToActive } from './Workout';
 
 type Range = '3m' | '1y' | 'all';
-const RANGES: [Range, string][] = [['3m', '3 miesiące'], ['1y', 'Rok'], ['all', 'Całość']];
+const ranges = (): [Range, string][] => [['3m', L('3 months', '3 miesiące')], ['1y', L('Year', 'Rok')], ['all', L('All time', 'Całość')]];
 const since = (r: Range) => {
   const d = new Date();
   if (r === '3m') d.setMonth(d.getMonth() - 3);
@@ -48,46 +49,46 @@ export function ProgressScreen() {
   }, [workouts, exs, week, range]);
   const top = Math.max(1, ...muscles.map((r) => r.n));
   const total = weeks.reduce((n, w) => n + w.count, 0);
-  if (!workouts.length) return <><Header title="Postępy" /><main><Empty title="Jeszcze nie ma czego pokazać">Zakończ pierwszy trening albo wczytaj historię z Hevy w ustawieniach.</Empty></main></>;
+  if (!workouts.length) return <><Header title={L('Progress', 'Postępy')} /><main><Empty title={L('Nothing to show yet', 'Jeszcze nie ma czego pokazać')}>{L('Finish your first workout or import your Hevy history in Settings.', 'Zakończ pierwszy trening albo wczytaj historię z Hevy w ustawieniach.')}</Empty></main></>;
   return (
     <>
-      <Header title="Postępy" />
+      <Header title={L('Progress', 'Postępy')} />
       <main>
-        <Chips label="Zakres" value={range} onChange={setRange} options={RANGES} />
+        <Chips label={L('Range', 'Zakres')} value={range} onChange={setRange} options={ranges()} />
         {gyms.length > 1 && (
-          <select aria-label="Siłownia" value={gym} onChange={(e) => setGym(e.target.value)}>
-            <option value="">Wszystkie siłownie</option>
+          <select aria-label={L('Gym', 'Siłownia')} value={gym} onChange={(e) => setGym(e.target.value)}>
+            <option value="">{L('All gyms', 'Wszystkie siłownie')}</option>
             {gyms.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-            <option value={NONE}>Bez siłowni</option>
+            <option value={NONE}>{L('No gym', 'Bez siłowni')}</option>
           </select>
         )}
         <section className="card">
-          <h2>Treningi w tygodniu</h2>
-          <p className="hint">{plural(total, 'trening', 'treningi', 'treningów')}, średnio {num(total / weeks.length, 1)} na tydzień</p>
-          <Columns label="Liczba treningów w tygodniu" data={weeks.map((w) => ({ t: w.week, value: w.count }))} fmt={(v) => plural(v, 'trening', 'treningi', 'treningów')} fmtT={shortDate} />
+          <h2>{L('Workouts per week', 'Treningi w tygodniu')}</h2>
+          <p className="hint">{plural(total, 'workout', 'workouts', 'trening', 'treningi', 'treningów')}, {L('average', 'średnio')} {num(total / weeks.length, 1)} {L('per week', 'na tydzień')}</p>
+          <Columns label={L('Number of workouts per week', 'Liczba treningów w tygodniu')} data={weeks.map((w) => ({ t: w.week, value: w.count }))} fmt={(v) => plural(v, 'workout', 'workouts', 'trening', 'treningi', 'treningów')} fmtT={shortDate} />
         </section>
         <section className="card">
-          <h2>Objętość w tygodniu</h2>
-          {!gym && gyms.length > 1 && <p className="hint">Suma ze wszystkich siłowni. Wybierz jedną, żeby porównać ten sam sprzęt.</p>}
-          <Columns label="Objętość w tygodniu w kilogramach" data={weeks.map((w) => ({ t: w.week, value: w.volume }))} fmt={(v) => `${num(v, 0)} kg`} fmtT={shortDate} />
+          <h2>{L('Volume per week', 'Objętość w tygodniu')}</h2>
+          {!gym && gyms.length > 1 && <p className="hint">{L('Total across all gyms. Pick one to compare the same equipment.', 'Suma ze wszystkich siłowni. Wybierz jedną, żeby porównać ten sam sprzęt.')}</p>}
+          <Columns label={L('Volume per week in kilograms', 'Objętość w tygodniu w kilogramach')} data={weeks.map((w) => ({ t: w.week, value: w.volume }))} fmt={(v) => `${num(v, 0)} kg`} fmtT={shortDate} />
         </section>
         <section className="card">
-          <h2>Serie na partię mięśni</h2>
+          <h2>{L('Sets per muscle', 'Serie na partię mięśni')}</h2>
           <div className="cal-head">
-            <button className="icon" aria-label="Poprzedni tydzień" onClick={() => setWeek(addWeeks(week, -1))}><Icon name="back" /></button>
-            <b>{week === thisWeek ? 'Ten tydzień' : `Tydzień od ${shortDate(week)}`}</b>
-            <button className="icon" aria-label="Następny tydzień" disabled={week >= thisWeek} onClick={() => setWeek(addWeeks(week, 1))}><Icon name="next" /></button>
+            <button className="icon" aria-label={L('Previous week', 'Poprzedni tydzień')} onClick={() => setWeek(addWeeks(week, -1))}><Icon name="back" /></button>
+            <b>{week === thisWeek ? L('This week', 'Ten tydzień') : `${L('Week of', 'Tydzień od')} ${shortDate(week)}`}</b>
+            <button className="icon" aria-label={L('Next week', 'Następny tydzień')} disabled={week >= thisWeek} onClick={() => setWeek(addWeeks(week, 1))}><Icon name="next" /></button>
           </div>
-          {muscles.length === 0 && <p className="hint">W tym tygodniu nie ma jeszcze serii roboczych.</p>}
+          {muscles.length === 0 && <p className="hint">{L('No working sets this week yet.', 'W tym tygodniu nie ma jeszcze serii roboczych.')}</p>}
           {muscles.length > 0 && (
             <table className="muscles">
-              <thead><tr><th>Partia</th><th>Serie</th><th>Średnio</th></tr></thead>
+              <thead><tr><th>{L('Muscle', 'Partia')}</th><th>{L('Sets', 'Serie')}</th><th>{L('Average', 'Średnio')}</th></tr></thead>
               <tbody>{muscles.map((r) => <tr key={r.m}><td>{MUSCLES[r.m]}</td><td><i style={{ width: `calc((100% - 34px) * ${r.n / top})` }} /><b>{num(r.n, 1)}</b></td><td>{num(r.avg, 1)}</td></tr>)}</tbody>
             </table>
           )}
-          <p className="hint">Ze wszystkich siłowni, bez rozgrzewki. Partie pomocnicze liczą się za pół serii i tylko w ciężkich ćwiczeniach złożonych. Średnia tygodniowa dotyczy wybranego zakresu.</p>
+          <p className="hint">{L('All gyms, excluding warm-ups. Secondary muscles count as half a set, and only in heavy compound lifts. The weekly average covers the selected range.', 'Ze wszystkich siłowni, bez rozgrzewki. Partie pomocnicze liczą się za pół serii i tylko w ciężkich ćwiczeniach złożonych. Średnia tygodniowa dotyczy wybranego zakresu.')}</p>
         </section>
-        <button className="secondary" onClick={() => go('exercises')}>Postępy w ćwiczeniach</button>
+        <button className="secondary" onClick={() => go('exercises')}>{L('Progress by exercise', 'Postępy w ćwiczeniach')}</button>
       </main>
     </>
   );
@@ -97,7 +98,7 @@ export function ExercisesScreen() {
   const [creating, setCreating] = useState(false);
   return (
     <>
-      <Header title="Ćwiczenia"><button className="icon" aria-label="Własne ćwiczenie" onClick={() => setCreating(true)}><Icon name="plus" /></button></Header>
+      <Header title={L('Exercises', 'Ćwiczenia')}><button className="icon" aria-label={L('Custom exercise', 'Własne ćwiczenie')} onClick={() => setCreating(true)}><Icon name="plus" /></button></Header>
       <main><ExerciseList showHidden onPick={(e) => go(`exercises/${e.id}`)} /></main>
       {creating && <ExerciseForm onClose={() => setCreating(false)} />}
     </>
@@ -107,7 +108,7 @@ export function ExercisesScreen() {
 export function ExerciseScreen({ id }: { id: string }) {
   const { exs } = useData();
   const ex = exs.get(id);
-  return ex ? <ExerciseView key={id} ex={ex} /> : <><Header title="Ćwiczenie" backTo="exercises" /><Empty title="Tego ćwiczenia już nie ma" /></>;
+  return ex ? <ExerciseView key={id} ex={ex} /> : <><Header title={L('Exercise', 'Ćwiczenie')} backTo="exercises" /><Empty title={L('This exercise no longer exists', 'Tego ćwiczenia już nie ma')} /></>;
 }
 
 const COLORS = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)', 'var(--s6)', 'var(--s7)', 'var(--s8)'];
@@ -132,39 +133,39 @@ function ExerciseView({ ex }: { ex: Exercise }) {
   const all = split && gym === 'all';
   const series: Series[] = (all ? gymIds : [gym]).map((g) => ({ label: d.gymName(real(g)), color: all ? color(g) : 'var(--s1)', points: pts(g) })).filter((s) => s.points.length);
   const best = all ? undefined : bestRecords(ex, d.workouts, real(gym));
-  const fmt = (k: Kind | 'total') => (v: number) => (k === 'sec' ? clock(v) : k === 'reps' ? plural(v, 'powtórzenie', 'powtórzenia', 'powtórzeń') : `${num(v, 1)} kg`);
-  const metrics: [Kind | 'total', string][] = [...kinds.map((k): [Kind, string] => [k, k === 'volume' ? 'Najlepsza seria' : KINDS[k].label]), ...(ex.measure === 'weight_reps' ? [['total', 'Objętość'] as ['total', string]] : [])];
+  const fmt = (k: Kind | 'total') => (v: number) => (k === 'sec' ? clock(v) : k === 'reps' ? plural(v, 'rep', 'reps', 'powtórzenie', 'powtórzenia', 'powtórzeń') : `${num(v, 1)} kg`);
+  const metrics: [Kind | 'total', string][] = [...kinds.map((k): [Kind, string] => [k, k === 'volume' ? L('Best set', 'Najlepsza seria') : KINDS[k].label]), ...(ex.measure === 'weight_reps' ? [['total', L('Volume', 'Objętość')] as ['total', string]] : [])];
   const shown = all || !split ? sessions : sessions.filter((w) => (w.gymId ?? NONE) === gym);
   return (
     <>
-      <Header title={ex.name} backTo="exercises"><button className="icon" aria-label="Ustawienia ćwiczenia" onClick={() => setForm(true)}><Icon name="gear" /></button></Header>
+      <Header title={ex.name} backTo="exercises"><button className="icon" aria-label={L('Exercise settings', 'Ustawienia ćwiczenia')} onClick={() => setForm(true)}><Icon name="gear" /></button></Header>
       <main>
-        <p className="lead">{exerciseMeta(ex)}{ex.en && <small lang="en">{ex.en}</small>}</p>
-        {active && <button className="secondary" onClick={() => { addToActive(ex, d); go('active'); }}>Dodaj do trwającego treningu</button>}
-        {!sessions.length && <Empty title="Brak wyników">Wykres i rekordy pojawią się po pierwszym treningu z tym ćwiczeniem.</Empty>}
+        <p className="lead">{exerciseMeta(ex)}{ex.en && ex.en !== ex.name && <small lang="en">{ex.en}</small>}</p>
+        {active && <button className="secondary" onClick={() => { addToActive(ex, d); go('active'); }}>{L('Add to current workout', 'Dodaj do trwającego treningu')}</button>}
+        {!sessions.length && <Empty title={L('No results', 'Brak wyników')}>{L('The chart and records appear after your first workout with this exercise.', 'Wykres i rekordy pojawią się po pierwszym treningu z tym ćwiczeniem.')}</Empty>}
         {sessions.length > 0 && (
           <>
-            {split && <Chips label="Siłownia" value={gym} onChange={setGym} options={[...gymIds.map((g): [string, string] => [g, d.gymName(real(g))]), ['all', 'Wszystkie']]} />}
+            {split && <Chips label={L('Gym', 'Siłownia')} value={gym} onChange={setGym} options={[...gymIds.map((g): [string, string] => [g, d.gymName(real(g))]), ['all', L('All', 'Wszystkie')]]} />}
             <section className="card">
-              <Chips label="Wynik" value={kind} onChange={setKind} options={metrics} />
-              {series.length ? <LineChart series={series} label={`${metrics.find(([k]) => k === kind)![1]}: ${ex.name}`} fmt={fmt(kind)} fmtT={fullDate} /> : <p className="hint">Brak danych w tym zakresie.</p>}
-              {kind === 'e1rm' && <p className="hint">Szacunek z serii do 12 powtórzeń.</p>}
-              <Chips label="Zakres" value={range} onChange={setRange} options={RANGES} />
+              <Chips label={L('Result', 'Wynik')} value={kind} onChange={setKind} options={metrics} />
+              {series.length ? <LineChart series={series} label={`${metrics.find(([k]) => k === kind)![1]}: ${ex.name}`} fmt={fmt(kind)} fmtT={fullDate} /> : <p className="hint">{L('No data in this range.', 'Brak danych w tym zakresie.')}</p>}
+              {kind === 'e1rm' && <p className="hint">{L('Estimated from sets of up to 12 reps.', 'Szacunek z serii do 12 powtórzeń.')}</p>}
+              <Chips label={L('Range', 'Zakres')} value={range} onChange={setRange} options={ranges()} />
             </section>
             {best && Object.keys(best).length > 0 && (
               <section className="card">
-                <h2>Rekordy{split && <small> · {d.gymName(real(gym))}</small>}</h2>
+                <h2>{L('Records', 'Rekordy')}{split && <small> · {d.gymName(real(gym))}</small>}</h2>
                 <ul className="plain">{kinds.map((k) => best[k] && <li key={k}><span>{KINDS[k].label}<small>{setText(best[k].set, ex.measure)}, {fullDate(best[k].workout.start)}</small></span><b>{fmt(k)(best[k].value)}</b></li>)}</ul>
               </section>
             )}
-            <h2 className="section">Historia</h2>
+            <h2 className="section">{L('History', 'Historia')}</h2>
             {shown.slice(0, limit).map((w) => (
               <a key={w.id} className="card session" href={`#/history/${w.id}`}>
                 <b>{date(w.start)}</b><small>{w.name} · {d.gymName(w.gymId)}</small>
-                <p>{w.items.filter((i) => i.exerciseId === ex.id).flatMap((i) => i.sets).map((s) => (s.type === 'warmup' ? 'R ' : '') + setText(s, ex.measure)).join(', ')}</p>
+                <p>{w.items.filter((i) => i.exerciseId === ex.id).flatMap((i) => i.sets).map((s) => (s.type === 'warmup' ? L('W ', 'R ') : '') + setText(s, ex.measure)).join(', ')}</p>
               </a>
             ))}
-            {shown.length > limit && <button className="secondary" onClick={() => setLimit(limit + 20)}>Pokaż starsze</button>}
+            {shown.length > limit && <button className="secondary" onClick={() => setLimit(limit + 20)}>{L('Show older', 'Pokaż starsze')}</button>}
           </>
         )}
       </main>

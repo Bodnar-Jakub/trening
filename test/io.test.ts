@@ -33,10 +33,10 @@ test('funty są przeliczane', () => {
   expect(p.workouts[0].items[0].sets[1].kg).toBeCloseTo(45.36, 2);
 });
 test('zły plik podaje przyczynę i wiersz', () => {
-  expect(() => parseHevy('a,b\n1,2')).toThrow(/kolumn/);
+  expect(() => parseHevy('a,b\n1,2')).toThrow(/Missing columns/);
   expect(() => parseHevy('')).toThrow();
-  expect(() => parseHevy(CSV.replace('82.5', 'xx'))).toThrow(/Wiersz 4/);
-  expect(() => parseHevy(CSV.replace('21 Dec 2026, 18:00', 'kiedyś'))).toThrow(/Wiersz 7/);
+  expect(() => parseHevy(CSV.replace('82.5', 'xx'))).toThrow(/Row 4/);
+  expect(() => parseHevy(CSV.replace('21 Dec 2026, 18:00', 'kiedyś'))).toThrow(/Row 7/);
 });
 test('import tworzy treningi, przypisuje siłownie i nie dubluje', () => {
   const p = parseHevy(CSV);

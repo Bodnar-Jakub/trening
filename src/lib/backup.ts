@@ -1,3 +1,4 @@
+import { L } from './i18n';
 import { db, getActive, getSettings } from '../db';
 import type { ActiveWorkout, ExerciseRow, Gym, Plan, Settings, Workout } from '../types';
 
@@ -40,10 +41,10 @@ export function parseBackup(text: string): Backup {
   try {
     b = JSON.parse(text);
   } catch {
-    throw new Error('Plik jest uszkodzony albo nie jest kopią zapasową.');
+    throw new Error(L('The file is damaged or is not a backup.', 'Plik jest uszkodzony albo nie jest kopią zapasową.'));
   }
-  if (!obj(b) || b.app !== 'trening') throw new Error('To nie jest kopia zapasowa tej aplikacji.');
-  if (b.version !== 1) throw new Error('Kopia pochodzi z nowszej wersji aplikacji. Najpierw zaktualizuj aplikację.');
+  if (!obj(b) || b.app !== 'trening') throw new Error(L('This is not a backup from this app.', 'To nie jest kopia zapasowa tej aplikacji.'));
+  if (b.version !== 1) throw new Error(L('This backup comes from a newer version of the app. Update the app first.', 'Kopia pochodzi z nowszej wersji aplikacji. Najpierw zaktualizuj aplikację.'));
   const ok =
     list(b.exercises, () => true) &&
     list(b.workouts, workout) &&
@@ -51,7 +52,7 @@ export function parseBackup(text: string): Backup {
     list(b.gyms, (g) => typeof g.name === 'string' && typeof g.bar === 'number' && Array.isArray(g.plates)) &&
     (b.settings === undefined || obj(b.settings)) &&
     (b.active === undefined || (obj(b.active) && workout(b.active)));
-  if (!ok) throw new Error('Kopia zapasowa jest niekompletna lub uszkodzona.');
+  if (!ok) throw new Error(L('The backup is incomplete or damaged.', 'Kopia zapasowa jest niekompletna lub uszkodzona.'));
   return b as unknown as Backup;
 }
 
