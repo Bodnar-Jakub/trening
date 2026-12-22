@@ -164,5 +164,5 @@ summary::-webkit-details-marker { display: none; }
   main { padding-left: 10px; padding-right: 10px; }
   .sets { margin: 8px -10px 0; } .item { padding: 8px 10px 6px; }
   .set { gap: 4px; padding: 3px 6px; } .set.head { font-size: .6875rem; letter-spacing: -.02em; }
-  .set input.num { padding: 2px; letter-spacing: -.03em; }
+  .set input.num { padding: 0; letter-spacing: -.03em; }
 }
