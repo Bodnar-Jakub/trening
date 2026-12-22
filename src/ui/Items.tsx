@@ -1,6 +1,6 @@
 import { L, names } from '../lib/i18n';
 import { useState } from 'react';
-import { blankSet, freshItem, newSet, toggleDone } from '../actions';
+import { NEW_SETS, blankSet, freshItem, newSet, toggleDone } from '../actions';
 import { plates, round2, warmup } from '../lib/calc';
 import { fullDate, num, plural, setMark, setText } from '../lib/format';
 import { matchSet, prevSets, setValid, type Prev } from '../lib/history';
@@ -32,8 +32,7 @@ export function Items({ items, onChange, mode, gymId, before, onSetDone }: Props
   const gym = gyms.find((g) => g.id === gymId);
   const make = (ex: Exercise): Item => {
     if (mode === 'live') return freshItem(ex, gymId, workouts);
-    const sets = mode === 'plan' ? [1, 2, 3] : [1];
-    return { id: uid(), exerciseId: ex.id, notes: '', sets: sets.map(() => blankSet({ auto: false })) };
+    return { id: uid(), exerciseId: ex.id, notes: '', sets: Array.from({ length: mode === 'plan' ? NEW_SETS : 1 }, () => blankSet({ auto: false })) };
   };
   const patch = (id: string, f: (i: Item) => Item) => onChange((all) => all.map((i) => (i.id === id ? f(i) : i)));
   const [undo, setUndo] = useState<{ key: string; text: string; run: () => void } | null>(null);

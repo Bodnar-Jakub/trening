@@ -208,6 +208,7 @@ const tests = {
     await p.getByLabel('Nazwa', { exact: true }).fill('Push A');
     await p.getByLabel('Folder').fill('PPL');
     await addExercise(p, BENCH, 'Katana extension');
+    assert.equal(await card(p, BENCH).locator('.set:not(.head)').count(), 2, 'ćwiczenie w planie ma 2 serie');
     await card(p, BENCH).getByLabel('Seria 1, kg').fill('60');
     await card(p, BENCH).getByLabel('Seria 1, powtórzenia').fill('8');
     await card(p, BENCH).getByRole('button', { name: /^Opcje/ }).click();
