@@ -76,7 +76,7 @@ function ItemCard({ item, ex, prev, mode, gymId, group, patch, onMenu, onDone }:
   const kg = KG_LABEL[ex.measure];
   const timed = ex.measure === 'time';
   const rpe = mode !== 'plan';
-  const cols = ['34px', 'minmax(46px,1.2fr)', kg && 'minmax(46px,1fr)', 'minmax(38px,.9fr)', rpe && '40px', mode === 'live' && '44px'].filter(Boolean).join(' ');
+  const cols = ['34px', 'minmax(38px,1.1fr)', kg && 'minmax(56px,1fr)', 'minmax(38px,.9fr)', rpe && '40px', mode === 'live' && '44px'].filter(Boolean).join(' ');
   const edit = (id: string, p: Partial<SetRow>) =>
     patch((i) => ({ ...i, sets: i.sets.map((s) => {
       if (s.id !== id) return s;

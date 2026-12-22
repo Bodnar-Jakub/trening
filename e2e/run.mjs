@@ -179,6 +179,8 @@ const tests = {
     await addExercise(p, 'Hack przysiad');
     await doSet(p, 'Hack przysiad', 1, '102,25', 12);
     const fits = await p.locator('.tick').first().evaluate((t) => t.getBoundingClientRect().right <= t.closest('.card').getBoundingClientRect().right);
+    const cut = await card(p, 'Hack przysiad').getByLabel('Seria 1, kg').evaluate((i) => i.scrollWidth > i.clientWidth);
+    assert.ok(!cut, 'pełny ciężar widoczny na wąskim ekranie');
     assert.ok(fits, 'znacznik mieści się w karcie');
     if (SHOTS) await p.screenshot({ path: `${SHOTS}/waski.png` });
     for (const path of ['active', '', 'history', 'progress', 'exercises', 'settings', 'plan/new', 'exercises/keenan-flap-frontal']) {
