@@ -115,6 +115,46 @@ const tests = {
     assert.equal(await first(), LEG, 'kolejność przetrwała przeładowanie');
   },
 
+  async rekordy(p) {
+    await p.getByRole('button', { name: 'Pusty trening' }).click();
+    await addExercise(p, BENCH);
+    await doSet(p, BENCH, 1, 80, 8);
+    const reward = p.locator('.reward');
+    assert.equal(await reward.count(), 0, 'pierwszy raz to punkt odniesienia, nie rekord');
+    await finish(p);
+    await p.getByRole('button', { name: 'Powtórz ten trening' }).click();
+    await card(p, BENCH).getByRole('button', { name: 'Dodaj serię' }).click();
+    await card(p, BENCH).getByRole('button', { name: 'Dodaj serię' }).click();
+    await doSet(p, BENCH, 1);
+    await p.getByRole('timer').waitFor();
+    assert.equal(await reward.count(), 0, 'powtórzony wynik to nie rekord');
+    await doSet(p, BENCH, 2, 85, 8);
+    await reward.getByText('3 nowe rekordy!').waitFor();
+    await p.waitForTimeout(350);
+    if (SHOTS) await p.screenshot({ path: `${SHOTS}/nagroda.png` });
+    await reward.getByRole('button').click();
+    await reward.waitFor({ state: 'detached' });
+    assert.equal(await p.getByRole('img', { name: 'Nowy rekord' }).count(), 1);
+    await doSet(p, BENCH, 3, 87.5, 3);
+    await reward.getByText('Nowy rekord!').waitFor();
+    assert.equal(await p.getByRole('img', { name: 'Nowy rekord' }).count(), 2, 'puchar przy każdej rekordowej serii');
+    await p.locator('.stats .gold').getByText('3').waitFor();
+    await card(p, BENCH).getByLabel('Zatwierdź serię 3').click();
+    await p.waitForFunction(() => document.querySelectorAll('.medal').length === 1);
+    await card(p, BENCH).getByLabel('Zatwierdź serię 3').click();
+    await p.getByRole('button', { name: 'Zakończ', exact: true }).click();
+    await p.locator('.records').waitFor();
+    if (SHOTS) await p.waitForTimeout(300), await p.screenshot({ path: `${SHOTS}/podsumowanie.png` });
+    await p.getByRole('button', { name: 'Zapisz trening' }).click();
+    await p.locator('.plain .gold').first().waitFor();
+    if (SHOTS) await p.screenshot({ path: `${SHOTS}/sesja.png`, fullPage: true });
+    await p.goto(`${URL}#/history`);
+    await p.locator('.session').getByText('3 rekordy').waitFor();
+    await p.goto(`${URL}#/progress`);
+    await p.locator('.total').getByText('3', { exact: true }).waitFor();
+    if (SHOTS) await p.screenshot({ path: `${SHOTS}/postepy-rekordy.png` });
+  },
+
   async english(p) {
     assert.equal(await p.evaluate(() => document.documentElement.lang), 'en');
     await noPolish(p, 'start');

@@ -1,5 +1,5 @@
 import { L } from '../lib/i18n';
-import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { parseNum } from '../lib/calc';
 import { plain } from '../lib/format';
@@ -59,7 +59,7 @@ export function NumInput({ value, onChange, label, placeholder, decimal = true }
   const focused = useRef(false);
   const sent = useRef(value);
   // W trakcie pisania zostaje to, co wpisano, chyba że wartość zmienił ktoś inny, np. przycisk +.
-  useEffect(() => { if (!focused.current || value !== sent.current) setText(plain(value)); sent.current = value; }, [value]);
+  useLayoutEffect(() => { if (!focused.current || value !== sent.current) setText(plain(value)); sent.current = value; }, [value]);
   const read = (t: string) => {
     const n = parseNum(t);
     return n !== undefined && !decimal ? Math.round(n) : n;

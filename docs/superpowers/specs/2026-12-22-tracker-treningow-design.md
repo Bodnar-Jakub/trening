@@ -37,6 +37,10 @@ Dolny pasek: **Trening**, **Historia**, **Postępy**, **Ćwiczenia**. Ustawienia
 
 Serię usuwa przesunięcie wiersza w lewo, minus przy liczbie serii albo menu serii; usunięcie serii i ćwiczenia można cofnąć przez 6 sekund. Bieżąca seria ma przyciski − i + (2,5 kg, 1 powtórzenie, 5 sekund). Ćwiczenie dodane do treningu bez historii dostaje 2 serie, a z historią tyle, ile było ostatnio; w planie zawsze 2.
 
+Każde ćwiczenie z katalogu ma własny rysunek (`src/figures.ts`: punkty stawów i sprzętu), a własne ćwiczenie dostaje rysunek swojej partii.
+
+Zatwierdzenie serii, która bije rekord, od razu pokazuje nagrodę: puchar, konfetti i pobite wyniki. Przy serii zostaje złoty puchar, w statystykach treningu licznik rekordów, a w historii i postępach ich liczba. Pierwszy wynik w ćwiczeniu (na maszynie: na danej siłowni) jest punktem odniesienia, nie rekordem.
+
 ### Trening (start)
 - „Pusty trening” i lista planów w folderach. Plan można utworzyć, edytować, zduplikować, przenieść i usunąć.
 - Plan zawiera ćwiczenia w kolejności, a przy każdym: serie (typ, docelowe kg i powtórzenia), superserię, notatkę i czas przerwy.

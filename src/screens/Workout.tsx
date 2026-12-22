@@ -1,14 +1,16 @@
 import { getLang, L } from '../lib/i18n';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { finishWorkout, freshItem, refill, startWorkout } from '../actions';
 import { db, patchSettings } from '../db';
 import { clock, duration, num, plural, shortDate } from '../lib/format';
 import { planDiffers } from '../lib/history';
-import { KINDS, newRecords, workoutSets, workoutVolume } from '../lib/stats';
+import { freshRecords, KINDS, newRecords, recordValue, workoutSets, workoutVolume, type NewRecord } from '../lib/stats';
 import { go, useGuard } from '../router';
-import { setActive, useActive, useData, useNow, useSaveError } from '../store';
+import { currentActive, setActive, useActive, useData, useNow, useSaveError } from '../store';
 import { uid, type ActiveWorkout, type Exercise, type Item, type Plan } from '../types';
+import { Figure } from '../ui/Figure';
 import { Items } from '../ui/Items';
+import { Reward } from '../ui/Reward';
 import { Chips, Empty, Field, Header, Icon, NumInput, Sheet, TextArea } from '../ui/kit';
 import { BackupNudge, GymSheet } from './Settings';
 
@@ -136,8 +138,13 @@ export function ActiveScreen() {
   const now = useNow(!!a);
   const saveError = useSaveError();
   const [finishing, setFinishing] = useState(false);
+  const [won, setWon] = useState<{ key: number; ex: Exercise; records: NewRecord[] } | null>(null);
+  const records = useMemo(() => (a ? newRecords(a, d.workouts, d.exs) : []), [a?.items, a?.gymId, a?.start, d.workouts, d.exs]);
+  const medals = useMemo(() => new Set(records.map((r) => r.setId)), [records]);
   if (!a) return <><Header title={L('Workout', 'Trening')} backTo="" /><Empty title={L('No workout in progress', 'Żaden trening nie trwa')}><a href="#/">{L('Start a new one', 'Zacznij nowy')}</a></Empty></>;
   const onSetDone = (item: Item, ex: Exercise) => {
+    const fresh = freshRecords(records, newRecords(currentActive()!, d.workouts, d.exs));
+    if (fresh.length) setWon({ key: Date.now(), ex, records: fresh });
     const at = a.items.findIndex((i) => i.id === item.id);
     if (item.superset && a.items[at + 1]?.superset === item.superset) return;
     const total = item.restSec ?? ex.restSec ?? d.settings.restSec;
@@ -152,17 +159,18 @@ export function ActiveScreen() {
       </Header>
       <main className={left > 0 ? 'with-rest' : ''}>
         {saveError && <p className="alert" role="alert">{L('Could not save changes on this phone:', 'Nie udało się zapisać zmian na telefonie:')} {saveError}. {L('Free up space and do not close the app.', 'Zwolnij miejsce i nie zamykaj aplikacji.')}</p>}
-        <div className="stats">
+        <div className={records.length ? 'stats four' : 'stats'}>
           <div><b>{clock((now - a.start) / 1000)}</b><small>{L('time', 'czas')}</small></div>
           <div><b>{num(workoutVolume(a, d.exs), 0)}</b><small>{L('kg volume', 'kg objętości')}</small></div>
           <div><b>{workoutSets(a)}</b><small>{L('working sets', 'serie robocze')}</small></div>
+          {records.length > 0 && <div className="gold"><b><Icon name="trophy" size={18} />{records.length}</b><small>{plural(records.length, 'record', 'records', 'rekord', 'rekordy', 'rekordów').split(' ')[1]}</small></div>}
         </div>
         <GymPicker value={a.gymId} onChange={(gymId) => {
           setActive((x) => ({ ...x, gymId, items: refill(x.items, gymId, d) }));
           patchSettings({ lastGymId: gymId });
         }} />
         <TextArea label={L('Workout note', 'Notatka do treningu')} value={a.notes} onChange={(notes) => setActive((x) => ({ ...x, notes }))} />
-        <Items mode="live" items={a.items} gymId={a.gymId} before={a.start} onSetDone={onSetDone} onChange={(f) => setActive((x) => ({ ...x, items: f(x.items) }))} />
+        <Items mode="live" medals={medals} items={a.items} gymId={a.gymId} before={a.start} onSetDone={onSetDone} onChange={(f) => setActive((x) => ({ ...x, items: f(x.items) }))} />
         <button className="danger" onClick={async () => { if (confirm(L('Discard this workout? Its sets will be lost.', 'Odrzucić ten trening? Zapisane serie przepadną.'))) { await setActive(undefined); go('', true); } }}>{L('Discard workout', 'Odrzuć trening')}</button>
       </main>
       {left > 0 && (
@@ -172,6 +180,7 @@ export function ActiveScreen() {
           <button onClick={() => setActive((x) => ({ ...x, rest: undefined }))}>{L('Skip', 'Pomiń')}</button>
         </div>
       )}
+      {won && !finishing && <Reward key={won.key} ex={won.ex} records={won.records} onClose={() => setWon(null)} />}
       {finishing && <FinishSheet a={a} onClose={() => setFinishing(false)} />}
     </>
   );
@@ -213,11 +222,19 @@ function FinishSheet({ a, onClose }: { a: ActiveWorkout; onClose: () => void }) 
 export function Records({ records }: { records: ReturnType<typeof newRecords> }) {
   const { exs } = useData();
   if (!records.length) return null;
-  const value = (kind: keyof typeof KINDS, v: number) => (kind === 'sec' ? clock(v) : `${num(v, 1)} ${KINDS[kind].unit}`);
+  const ids = [...new Set(records.map((r) => r.exerciseId))];
   return (
     <div className="records carbon">
-      <h3><Icon name="trophy" size={18} /> {plural(records.length, 'new record', 'new records', 'nowy rekord', 'nowe rekordy', 'nowych rekordów')}</h3>
-      <ul>{records.map((r) => <li key={r.exerciseId + r.kind}><span>{exs.get(r.exerciseId)?.name}<small>{KINDS[r.kind].label}</small></span><b>{value(r.kind, r.value)}<small>{L('was', 'było')} {value(r.kind, r.prev)}</small></b></li>)}</ul>
+      <h3><Icon name="trophy" size={26} /> {plural(records.length, 'new record', 'new records', 'nowy rekord', 'nowe rekordy', 'nowych rekordów')}</h3>
+      {ids.map((id) => {
+        const ex = exs.get(id);
+        return ex && (
+          <section key={id}>
+            <div className="who"><Figure ex={ex} /><b>{ex.name}</b></div>
+            <ul>{records.filter((r) => r.exerciseId === id).map((r) => <li key={r.kind}><span>{KINDS[r.kind].label}</span><b>{recordValue(r.kind, r.value)}<small>{L('was', 'było')} {recordValue(r.kind, r.prev)}</small></b></li>)}</ul>
+          </section>
+        );
+      })}
     </div>
   );
 }

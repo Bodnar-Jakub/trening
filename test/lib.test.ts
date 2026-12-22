@@ -4,7 +4,7 @@ import { addWeeks, e1rm, parseNum, plates, setVolume, warmup, weekStart } from '
 import { num, plain, plural, setMark } from '../src/lib/format';
 import { setLang } from '../src/lib/i18n';
 import { planDiffers, prefillItem, prevSets, setValid } from '../src/lib/history';
-import { bestRecords, exerciseSeries, muscleSets, newRecords, weekly } from '../src/lib/stats';
+import { bestRecords, exerciseSeries, freshRecords, muscleSets, newRecords, recordHistory, weekly } from '../src/lib/stats';
 import { mergeExercises } from '../src/store';
 import { MUSCLES, DEFAULT_PLATES, DEFAULT_SETTINGS, type Exercise, type Item, type SetRow, type Workout } from '../src/types';
 
@@ -115,6 +115,22 @@ describe('statystyki', () => {
   test('najlepsze wyniki pomijają rozgrzewkę', () => {
     expect(bestRecords(bench, [a, b]).kg!.value).toBe(85);
     expect(bestRecords(legExt, [a, b, c], 'B').kg!.value).toBe(65);
+  });
+  test('historia rekordów zgadza się z liczeniem każdego treningu osobno', () => {
+    const all = [c, a, b];
+    const h = recordHistory(all, map);
+    for (const x of all) expect(h.get(x.id) ?? []).toEqual(newRecords(x, all, map));
+  });
+  test('nagroda tylko za serię, która podnosi wynik', () => {
+    const old = w(day(1), [it(bench, [s(80, 8)])]);
+    const one = s(85, 8), two = s(85, 8), three = s(90, 8);
+    const live = (...sets: SetRow[]) => newRecords(w(day(2), [it(bench, sets)]), [old], map);
+    expect(freshRecords([], live(one)).map((r) => r.setId)).toEqual([one.id, one.id, one.id]);
+    expect(freshRecords(live(one), live(one, two))).toEqual([]);
+    // Kolejność zatwierdzania nie ma znaczenia: równy wynik w serii wyżej też nie daje nagrody.
+    expect(freshRecords(live(two), live(one, two))).toEqual([]);
+    expect(freshRecords(live(one), live(one, two, three)).every((r) => r.setId === three.id)).toBe(true);
+    expect(live(s(100, 8, { type: 'warmup' }))).toEqual([]);
   });
   test('wspomaganie: mniej znaczy lepiej', () => {
     const p = ex('Pull Up (Assisted)');

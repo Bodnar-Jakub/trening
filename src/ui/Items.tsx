@@ -23,10 +23,12 @@ interface Props {
   mode: Mode;
   gymId?: string;
   before?: number;
+  /** Serie, w których padł rekord. */
+  medals?: Set<string>;
   onSetDone?: (item: Item, ex: Exercise) => void;
 }
 
-export function Items({ items, onChange, mode, gymId, before, onSetDone }: Props) {
+export function Items({ items, onChange, mode, gymId, before, medals, onSetDone }: Props) {
   const { exs, workouts, gyms } = useData();
   const [picking, setPicking] = useState<null | 'add' | { replace: string }>(null);
   const [menu, setMenu] = useState<string | null>(null);
@@ -73,7 +75,7 @@ export function Items({ items, onChange, mode, gymId, before, onSetDone }: Props
         const prev = prevSets(ex, gymId, workouts, before);
         const g = item.superset ? groups.indexOf(item.superset) : -1;
         return (
-          <ItemCard key={item.id} {...{ item, ex, prev, mode, gymId, current }} group={g} first={at === 0} last={at === items.length - 1}
+          <ItemCard key={item.id} {...{ item, ex, prev, mode, gymId, current, medals }} group={g} first={at === 0} last={at === items.length - 1}
             onTouch={setTouched} onMove={(d) => move(item.id, d)} onRemove={() => removeItem(item)} onRemoveSet={(s) => removeSet(item, s)}
             patch={(f) => patch(item.id, f)} onMenu={() => setMenu(item.id)}
             onDone={(next) => onSetDone?.(next, ex)} />
@@ -97,10 +99,10 @@ export function Items({ items, onChange, mode, gymId, before, onSetDone }: Props
   );
 }
 
-function ItemCard({ item, ex, prev, mode, gymId, group, current, first, last, patch, onMenu, onDone, onTouch, onMove, onRemove, onRemoveSet }: {
+function ItemCard({ item, ex, prev, mode, gymId, group, current, medals, first, last, patch, onMenu, onDone, onTouch, onMove, onRemove, onRemoveSet }: {
   item: Item; ex: Exercise; prev?: Prev; mode: Mode; gymId?: string; group: number;
   patch: (f: (i: Item) => Item) => void; onMenu: () => void; onDone: (i: Item) => void;
-  current?: string; first: boolean; last: boolean; onTouch: (setId: string) => void; onMove: (d: number) => void; onRemove: () => void; onRemoveSet: (s: SetRow) => void;
+  current?: string; medals?: Set<string>; first: boolean; last: boolean; onTouch: (setId: string) => void; onMove: (d: number) => void; onRemove: () => void; onRemoveSet: (s: SetRow) => void;
 }) {
   const { gymName, workouts } = useData();
   const [setMenu, setSetMenu] = useState<string | null>(null);
@@ -147,7 +149,9 @@ function ItemCard({ item, ex, prev, mode, gymId, group, current, first, last, pa
             <div role="row" className={`set${s.done && mode === 'live' ? ' done' : ''}${s.id === current ? ' current' : ''}`} style={{ gridTemplateColumns: cols }}
               onFocus={(e) => { if (e.target instanceof HTMLInputElement) onTouch(s.id); }}>
               <button className={`type t-${s.type}`} aria-label={`${L('Set', 'Seria')} ${no}: ${TYPE[s.type]}. ${L('Change type or delete', 'Zmień rodzaj lub usuń')}`} onClick={() => setSetMenu(s.id)}>{no}</button>
-              <span className="prev">{m ? setText(m, ex.measure) : '–'}</span>
+              {medals?.has(s.id)
+                ? <span className="prev medal" role="img" aria-label={L('New record', 'Nowy rekord')}><Icon name="trophy" size={18} />PR</span>
+                : <span className="prev">{m ? setText(m, ex.measure) : '–'}</span>}
               {kg && <NumInput label={`${L('Set', 'Seria')} ${no}, kg`} value={s.kg} onChange={(v) => edit(s.id, { kg: v })} />}
               {timed
                 ? <NumInput label={`${L('Set', 'Seria')} ${no}, ${L('seconds', 'sekundy')}`} decimal={false} value={s.sec} onChange={(v) => edit(s.id, { sec: v })} />

@@ -2,7 +2,7 @@ import { L } from '../lib/i18n';
 import { useMemo, useState } from 'react';
 import { addWeeks, weekStart } from '../lib/calc';
 import { clock, date, fullDate, num, plural, setText, shortDate } from '../lib/format';
-import { bestRecords, exerciseSeries, KINDS, kindsFor, muscleSets, weekly, type Kind } from '../lib/stats';
+import { bestRecords, exerciseSeries, KINDS, kindsFor, muscleSets, recordHistory, recordValue, weekly, type Kind } from '../lib/stats';
 import { go } from '../router';
 import { useActive, useData } from '../store';
 import { MUSCLES, type Exercise, type Muscle } from '../types';
@@ -48,6 +48,8 @@ export function ProgressScreen() {
       .map((m) => ({ m, n: cur[m] ?? 0, avg: past.length ? (sum[m] ?? 0) / past.length : 0 }))
       .filter((r) => r.n || r.avg >= 0.05);
   }, [workouts, exs, week, range]);
+  const history = useMemo(() => recordHistory(workouts, exs), [workouts, exs]);
+  const won = workouts.filter((w) => w.start >= from && (!gym || (w.gymId ?? NONE) === gym)).flatMap((w) => (history.get(w.id) ?? []).map((r) => ({ ...r, w })));
   const top = Math.max(1, ...muscles.map((r) => r.n));
   const total = weeks.reduce((n, w) => n + w.count, 0);
   if (!workouts.length) return <><Header title={L('Progress', 'Postępy')} /><main><Empty title={L('Nothing to show yet', 'Jeszcze nie ma czego pokazać')}>{L('Finish your first workout or import your Hevy history in Settings.', 'Zakończ pierwszy trening albo wczytaj historię z Hevy w ustawieniach.')}</Empty></main></>;
@@ -63,6 +65,15 @@ export function ProgressScreen() {
             <option value={NONE}>{L('No gym', 'Bez siłowni')}</option>
           </select>
         )}
+        <section className="card">
+          <h2>{L('Records', 'Rekordy')}</h2>
+          <p className="total gold"><Icon name="trophy" size={30} /><b>{won.length}</b><small>{plural(won.length, 'record in this range', 'records in this range', 'rekord w tym zakresie', 'rekordy w tym zakresie', 'rekordów w tym zakresie').replace(/^\S+ /, '')}</small></p>
+          <ul className="list">{won.slice(0, 5).map((r) => {
+            const ex = exs.get(r.exerciseId)!;
+            return <li key={r.w.id + r.exerciseId + r.kind}><a className="line" href={`#/history/${r.w.id}`}><Figure ex={ex} /><span><b>{ex.name}</b><small>{KINDS[r.kind].label}, {shortDate(r.w.start)}</small></span><strong>{recordValue(r.kind, r.value)}</strong></a></li>;
+          })}</ul>
+          {!won.length && <p className="hint">{L('Beat an earlier result and it will show up here.', 'Pobij wcześniejszy wynik, a pojawi się tutaj.')}</p>}
+        </section>
         <section className="card">
           <h2>{L('Workouts per week', 'Treningi w tygodniu')}</h2>
           <p className="hint">{plural(total, 'workout', 'workouts', 'trening', 'treningi', 'treningów')}, {L('average', 'średnio')} {num(total / weeks.length, 1)} {L('per week', 'na tydzień')}</p>

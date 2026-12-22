@@ -4,7 +4,7 @@ import { startWorkout, toPlanItems } from '../actions';
 import { db } from '../db';
 import { date, duration, num, plural, setMark, setText, time } from '../lib/format';
 import { setValid } from '../lib/history';
-import { newRecords, workoutSets, workoutVolume } from '../lib/stats';
+import { newRecords, recordHistory, workoutSets, workoutVolume } from '../lib/stats';
 import { go, useGuard } from '../router';
 import { useActive, useData } from '../store';
 import { uid, type Workout } from '../types';
@@ -23,6 +23,7 @@ export function HistoryScreen() {
   const [limit, setLimit] = useState(30);
   const list = gym ? workouts.filter((w) => (w.gymId ?? '-') === gym) : workouts;
   const shown = list.slice(0, limit);
+  const records = useMemo(() => recordHistory(workouts, exs), [workouts, exs]);
   const byDay = useMemo(() => {
     const m = new Map<number, Workout>();
     for (const w of list) if (monthKey(w.start) === month) m.set(new Date(w.start).getDate(), w);
@@ -64,7 +65,7 @@ export function HistoryScreen() {
           <div key={w.id}>
             {(!i || monthKey(shown[i - 1].start) !== monthKey(w.start)) && <h2 className="section">{monthName(monthKey(w.start))}</h2>}
             <a className="card session" href={`#/history/${w.id}`}>
-              <b>{w.name}</b>
+              <span className="named"><b>{w.name}</b>{records.has(w.id) && <span className="gold"><Icon name="trophy" size={16} />{plural(records.get(w.id)!.length, 'record', 'records', 'rekord', 'rekordy', 'rekordów')}</span>}</span>
               <small>{date(w.start)} · {gymName(w.gymId)}</small>
               <p>{w.items.map((x) => `${x.sets.length} × ${exs.get(x.exerciseId)?.name ?? '?'}`).join(', ')}</p>
               <small>{duration(w.end - w.start)} · {plural(workoutSets(w), 'working set', 'working sets', 'seria robocza', 'serie robocze', 'serii roboczych')} · {num(workoutVolume(w, exs), 0)} kg</small>
@@ -83,6 +84,7 @@ export function SessionScreen({ id }: { id: string }) {
   const [editing, setEditing] = useState(false);
   const w = d.workouts.find((x) => x.id === id);
   const records = useMemo(() => (w ? newRecords(w, d.workouts, d.exs) : []), [w, d.workouts, d.exs]);
+  const medals = new Set(records.map((r) => r.setId));
   if (!w) return <><Header title={L('Workout', 'Trening')} backTo="history" /><Empty title={L('This workout no longer exists', 'Tego treningu już nie ma')} /></>;
   if (editing) return <SessionEdit w={w} onDone={() => setEditing(false)} />;
   return (
@@ -106,7 +108,7 @@ export function SessionScreen({ id }: { id: string }) {
               {i.superset && <small className="ss-label"> {L('superset', 'superseria')}</small>}
               {i.notes && <p className="note-text">{i.notes}</p>}
               <ul className="plain">
-                {i.sets.map((s) => <li key={s.id}><span className={`type t-${s.type}`}>{s.type === 'warmup' ? setMark(s.type) : `${++n}${setMark(s.type)}`}</span><b>{ex ? setText(s, ex.measure) : ''}</b>{s.rpe !== undefined && <small>RPE {num(s.rpe)}</small>}</li>)}
+                {i.sets.map((s) => <li key={s.id}><span className={`type t-${s.type}`}>{s.type === 'warmup' ? setMark(s.type) : `${++n}${setMark(s.type)}`}</span><b>{ex ? setText(s, ex.measure) : ''}</b>{medals.has(s.id) && <span className="gold"><Icon name="trophy" size={16} />PR</span>}{s.rpe !== undefined && <small>RPE {num(s.rpe)}</small>}</li>)}
               </ul>
             </section>
           );
