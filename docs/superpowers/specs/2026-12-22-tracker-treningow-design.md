@@ -1,0 +1,122 @@
+# Tracker treningów siłowych: projekt pierwszej wersji
+
+Status: czeka na akceptację. „(moja decyzja)” oznacza wybór Claude'a, który można zmienić.
+
+## Po co
+
+Aplikacja dla jednej osoby, która dotąd używała Hevy i której przeszkadzało, że sporo funkcji jest płatnych. Ma dawać wygodę Hevy bez limitów. Na początku tylko dla autora; inni użytkownicy to możliwa przyszłość, nie wymaganie.
+
+## Cele
+
+- Zapis serii na siłowni jednym dotknięciem, gdy wynik jest taki jak poprzednio.
+- Plany, własne ćwiczenia i historia na wykresach bez limitów.
+- Przeniesienie historii treningów z Hevy.
+- Działanie bez internetu.
+
+## Czego nie robimy teraz
+
+Konta, serwer, synchronizacja, funkcje społecznościowe, powiadomienia o końcu przerwy (użytkownik ich nie używa), pomiary ciała, automatyczne układanie planów, cardio, dieta, filmy z ćwiczeniami.
+
+## Co byłoby porażką
+
+- Utrata zapisanych serii, np. po zamknięciu aplikacji w trakcie treningu.
+- Zapisywanie wolniejsze niż w Hevy.
+
+## Rozważone podejścia
+
+| Podejście | Za | Przeciw |
+|---|---|---|
+| **Aplikacja webowa na ekranie głównym (wybrana przez użytkownika)** | iPhone i Android, bez sklepu i opłat, szybkie poprawki | brak pewnego sygnału przy zablokowanym ekranie, dane tylko w telefonie |
+| Aplikacja natywna | pewne powiadomienia | instalacja na iPhonie płatna lub odnawiana co 7 dni, wolniejsze poprawki |
+
+Powiadomienia nie są potrzebne, więc główna wada wybranego podejścia odpada.
+
+## Ekrany
+
+Dolny pasek: **Trening**, **Historia**, **Postępy**, **Ćwiczenia**. Ustawienia pod ikoną na ekranie Trening. Interfejs po polsku, kilogramy, układ na telefon, motyw jasny i ciemny według systemu (moja decyzja).
+
+### Trening (start)
+- „Pusty trening” i lista planów w folderach. Plan można utworzyć, edytować, zduplikować, przenieść i usunąć.
+- Plan zawiera ćwiczenia w kolejności, a przy każdym: serie (typ, docelowe kg i powtórzenia), superserię, notatkę i czas przerwy.
+- Niedokończony trening jest widoczny na górze z przyciskiem „Wróć”. Naraz trwa najwyżej jeden.
+
+### Trwający trening
+
+```
+Push A            24:10  [Zakończ]
+Wyciskanie leżąc              ...
+  Seria  Ostatnio   kg   powt. RPE
+  R      40 × 10    40    10    -   ✓
+  1      80 × 8     80     8    8   ✓
+  2      80 × 8     80     8    -   [ ]
+  [+ seria]
+Przerwa 1:32     [-15] [+15] [pomiń]
+```
+
+- „Ostatnio” to seria o tym samym numerze i rodzaju (rozgrzewkowa lub robocza) z ostatniego zakończonego treningu z tym ćwiczeniem.
+- Pola są wypełnione wynikiem „Ostatnio”, a gdy go brak, celem z planu. Gdy brak obu, są puste.
+- ✓ zapisuje serię; ponowne dotknięcie to cofa. Serii bez powtórzeń (lub czasu) nie da się zatwierdzić.
+- Typy serii: rozgrzewkowa (R), zwykła, do upadku (U), drop set (D). RPE od 6 do 10 co 0,5, opcjonalne.
+- Ćwiczenia można dodać, usunąć, zamienić, przestawić i połączyć w superserię.
+- Licznik przerwy startuje po ✓, wyłącznie na ekranie: bez dźwięku i powiadomień. Domyślnie 2:00, do zmiany lub wyłączenia globalnie i dla ćwiczenia. Liczy od zapisanej godziny, więc po odblokowaniu telefonu pokazuje prawidłowy czas.
+- Kalkulator talerzy: ciężar celu, gryf (domyślnie 20 kg) i dostępne talerze z ustawień; wynik na jedną stronę. Gdy ciężaru nie da się złożyć, pokazuje najbliższy niższy i różnicę.
+- Kalkulator rozgrzewki: z ciężaru roboczego wstawia gryf × 10, 50% × 5, 70% × 3, 85% × 1, zaokrąglone do 2,5 kg; bez powtórzonych ciężarów i serii lżejszych od gryfu. Procenty można zmienić (moja decyzja).
+- Zakończenie: niezatwierdzone serie są pomijane po ostrzeżeniu; podsumowanie pokazuje czas, objętość, serie i nowe rekordy. Jeśli układ różni się od planu, aplikacja pyta, czy zaktualizować plan. Trening bez zatwierdzonej serii można tylko odrzucić.
+
+### Historia
+Lista od najnowszych i kalendarz miesiąca. Trening można otworzyć, poprawić, usunąć (z potwierdzeniem), powtórzyć i zapisać jako plan. Rekordy i statystyki liczą się z danych na bieżąco, więc poprawki je aktualizują.
+
+### Postępy
+- Zakres: 3 miesiące, rok, całość.
+- Ogólne: treningi w tygodniu, objętość w tygodniu, serie na partię mięśni w tygodniu.
+- Dla ćwiczenia: największy ciężar, szacowane 1RM, objętość, najlepsza seria, historia, rekordy.
+
+### Ćwiczenia
+- Lista z wyszukiwarką i filtrem partii oraz sprzętu. Na start ok. 120 popularnych ćwiczeń po polsku z angielskimi odpowiednikami.
+- Własne ćwiczenia: nazwa, sprzęt, partia główna i pomocnicze, rodzaj pomiaru.
+- Rodzaje pomiaru: ciężar i powtórzenia, tylko powtórzenia, masa ciała z obciążeniem, masa ciała ze wspomaganiem, czas.
+- Ćwiczenia użytego w treningu nie usuwamy, tylko ukrywamy.
+
+### Ustawienia
+Domyślna przerwa, gryf i talerze, procenty rozgrzewki, import z Hevy, kopia zapasowa.
+
+## Zasady obliczeń (moje decyzje)
+
+- 1RM według Epleya: ciężar × (1 + powtórzenia / 30); dla 1 powtórzenia sam ciężar. Tylko 1–12 powtórzeń.
+- Objętość to ciężar × powtórzenia. Bez pomiarów ciała liczymy tylko obciążenie dodatkowe; ćwiczenia ze wspomaganiem i bez ciężaru mają objętość 0.
+- Serie rozgrzewkowe nie liczą się do objętości, serii na partię ani rekordów.
+- Partia główna: 1 seria; pomocnicza: 0,5.
+- Rekordy: największy ciężar, 1RM, objętość serii; dla ćwiczeń bez ciężaru najwięcej powtórzeń lub najdłuższy czas; przy wspomaganiu najmniejsze wspomaganie.
+- Tydzień zaczyna się w poniedziałek.
+
+## Import z Hevy
+
+- Plik CSV z eksportu treningów. Spodziewane kolumny: `title, start_time, end_time, description, exercise_title, superset_id, exercise_notes, set_index, set_type, weight_kg, reps, distance_km, duration_seconds, rpe`. **To założenie; format trzeba potwierdzić na prawdziwym eksporcie użytkownika.**
+- Podgląd przed zapisem: liczba treningów, zakres dat, nierozpoznane ćwiczenia. Każde można dopasować do istniejącego albo utworzyć jako własne.
+- Ponowny import tego samego pliku nie tworzy duplikatów (klucz: godzina startu i nazwa).
+- Błędny plik niczego nie zmienia i pokazuje, który wiersz jest zły. Serie z dystansem są pomijane i wymienione w podglądzie.
+- Eksport dotyczy treningów; plany odtwarza się przez „zapisz jako plan” z historii.
+
+## Dane i niezawodność
+
+- Wszystko w bazie w telefonie. Każda zmiana w trwającym treningu zapisuje się od razu.
+- Aplikacja prosi przeglądarkę o trwałe przechowywanie.
+- Kopia zapasowa: jeden plik JSON z numerem wersji. Przywrócenie zastępuje dane po potwierdzeniu, a błędny plik niczego nie zmienia.
+- Przypomnienie w aplikacji, gdy od ostatniej kopii minęło 14 dni i są nowe treningi.
+- Aktualizacja aplikacji nie przeładowuje jej w trakcie treningu.
+
+## Technologia (moje decyzje)
+
+- TypeScript, React, Vite, `vite-plugin-pwa`; IndexedDB przez Dexie; proste wykresy SVG.
+- Obliczenia, import i kopia jako moduły niezależne od interfejsu. Vitest dla nich, Playwright dla głównych ścieżek, także offline.
+- Statyczne pliki przez HTTPS. Propozycja: GitHub Pages. Na darmowym koncie wymaga to publicznego repozytorium; kod byłby jawny, dane treningowe nie, bo nie opuszczają telefonu.
+
+## Kolejność budowy
+
+1. Ćwiczenia, plany, trening, historia i kopia zapasowa: da się używać na siłowni.
+2. Import z Hevy.
+3. Postępy, rekordy, kalkulatory.
+
+## Dla budującego
+
+Wygląd szczegółowy, nazwy w kodzie, skład listy ćwiczeń i struktura tabel, o ile spełniają powyższe zasady.
