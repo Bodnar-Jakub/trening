@@ -151,7 +151,7 @@ function ItemCard({ item, ex, prev, mode, gymId, group, current, medals, first, 
               <button className={`type t-${s.type}`} aria-label={`${L('Set', 'Seria')} ${no}: ${TYPE[s.type]}. ${L('Change type or delete', 'Zmień rodzaj lub usuń')}`} onClick={() => setSetMenu(s.id)}>{no}</button>
               {medals?.has(s.id)
                 ? <span className="prev medal" role="img" aria-label={L('New record', 'Nowy rekord')}><Icon name="trophy" size={18} />PR</span>
-                : <span className="prev">{m ? setText(m, ex.measure) : '–'}</span>}
+                : <span className="prev">{!m ? '–' : kg && (m.kg || ex.measure !== 'bw_added') ? <><b>{kg.replace('kg', '')}{num(m.kg ?? 0)} kg</b>× {m.reps ?? 0}</> : setText(m, ex.measure)}</span>}
               {kg && <NumInput label={`${L('Set', 'Seria')} ${no}, kg`} value={s.kg} onChange={(v) => edit(s.id, { kg: v })} />}
               {timed
                 ? <NumInput label={`${L('Set', 'Seria')} ${no}, ${L('seconds', 'sekundy')}`} decimal={false} value={s.sec} onChange={(v) => edit(s.id, { sec: v })} />

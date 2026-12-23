@@ -379,6 +379,9 @@ const tests = {
     await at(p, '');
     await p.getByRole('button', { name: 'Powtórz ostatni' }).click();
     await shows(card(p, BENCH).getByLabel('Seria 1, kg'), '80');
+    const last = card(p, BENCH).locator('.prev').first();
+    assert.equal((await last.innerText()).replace(/\s+/g, ' '), '80 kg × 8', 'poprzedni wynik z jednostką');
+    assert.equal(await last.evaluate((e) => e.scrollWidth <= e.clientWidth), true, 'poprzedni wynik nie jest ucięty');
     await doSet(p, BENCH, 1);
     await finish(p);
     await at(p, 'history');
