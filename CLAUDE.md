@@ -54,6 +54,5 @@ node tools/perf.mjs dist 4303
 After a push, check that the GitHub Actions run for that exact commit succeeded and that the live files match the build. Twice, `deploy-pages` failed with "No artifacts named github-pages"; `gh run rerun <id>` fixed it both times.
 
 ## Open (23 December 2026)
-- Hevy import has not been tried with a real export.
 - The bottom bar was fixed to sit flush on iPhone, but the user has not confirmed it.
-- Ideas offered, none chosen yet: Hevy import with the real file (recommended first), progression targets (recommended second), automatic backup, plans per gym, stricter records, weekly set targets per muscle, plateau alerts.
+- Ideas offered, none chosen yet: progression targets (recommended first), automatic backup, plans per gym, stricter records, weekly set targets per muscle, plateau alerts.

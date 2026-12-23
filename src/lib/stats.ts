@@ -150,7 +150,7 @@ export function weekly(workouts: Workout[], exs: ExMap, from: number, to: number
 }
 
 /** Od ilu serii w miesiącu zaczyna się kolejny kolor postaci. Niskie, bo treningi są częste, ale mało objętościowe. */
-export const MUSCLE_LEVELS = [1, 10, 20, 30];
+export const MUSCLE_LEVELS = [1, 5, 10, 15];
 /** Numer koloru; pół serii z partii pomocniczej to już pierwszy kolor. */
 export const muscleLevel = (sets: number) => (sets > 0 ? Math.max(1, MUSCLE_LEVELS.filter((from) => sets >= from).length) : 0);
 

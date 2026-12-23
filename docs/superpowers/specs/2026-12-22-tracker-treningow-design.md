@@ -112,7 +112,7 @@ Powód: maszyny na różnych siłowniach mają różne profile oporu, więc ten 
 
 ## Import z Hevy
 
-- Plik CSV z eksportu treningów. Spodziewane kolumny: `title, start_time, end_time, description, exercise_title, superset_id, exercise_notes, set_index, set_type, weight_kg, reps, distance_km, duration_seconds, rpe`. **To założenie; format trzeba potwierdzić na prawdziwym eksporcie użytkownika.**
+- Plik CSV z eksportu treningów. Kolumny: `title, start_time, end_time, description, exercise_title, superset_id, exercise_notes, set_index, set_type, weight_kg, reps, distance_km, duration_seconds, rpe`. Format potwierdzony na prawdziwym eksporcie użytkownika (grudzień 2026).
 - Podgląd przed zapisem: liczba treningów, zakres dat, nierozpoznane ćwiczenia. Każde można dopasować do istniejącego albo utworzyć jako własne.
 - Ponowny import tego samego pliku nie tworzy duplikatów (klucz: godzina startu i nazwa).
 - Błędny plik niczego nie zmienia i pokazuje, który wiersz jest zły. Serie z dystansem są pomijane i wymienione w podglądzie.
@@ -146,5 +146,5 @@ Wygląd szczegółowy, nazwy w kodzie, skład listy ćwiczeń i struktura tabel,
 
 - **Trening:** karta tygodnia (dni z treningiem, cel do zmiany, passa tygodni), pusty trening i powtórka ostatniego, karty planów z rysunkami ćwiczeń, typowym czasem i rozwijaną listą z ostatnim wynikiem. „Teraz kolej na” wskazuje plan po ostatnio wykonanym w tym samym folderze.
 - **Historia:** kalendarz (przesuwanie palcem, złota kropka = rekord, liczba = kilka treningów jednego dnia) z podsumowaniem miesiąca, szukanie w całej historii, powtórzenie treningu prosto z listy. Lista zaczyna się od miesiąca pokazanego w kalendarzu.
-- **Postać w Historii:** pod podsumowaniem miesiąca sylwetka z przodu i z tyłu (`src/body.ts`). Kolor partii zależy od serii roboczych w pokazanym miesiącu, z wybranej siłowni: 0 szary, 1–9 niebieski, 10–19 zielony, 20–29 pomarańczowy, od 30 czerwony. Progi są niskie, bo użytkownik trenuje często, ale z małą objętością. Partia pomocnicza liczy się za pół serii. Szyja i piszczelowe nie są partiami; ich ćwiczenia liczą się do kapturów i łydek. Dotknięcie mięśnia pokazuje nazwę i liczbę serii.
+- **Postać w Historii:** pod podsumowaniem miesiąca sylwetka z przodu i z tyłu (`src/body.ts`). Kolor partii zależy od serii roboczych w pokazanym miesiącu, z wybranej siłowni: 0 szary, 1–4 niebieski, 5–9 zielony, 10–14 pomarańczowy, od 15 czerwony. Progi są niskie, bo użytkownik trenuje często, ale z małą objętością. Partia pomocnicza liczy się za pół serii. Szyja i piszczelowe nie są partiami; ich ćwiczenia liczą się do kapturów i łydek. Dotknięcie mięśnia pokazuje nazwę i liczbę serii.
 - Animacje są krótkie i wyłączają się przy systemowym ograniczeniu ruchu.

@@ -153,7 +153,7 @@ describe('statystyki', () => {
     expect(r).toEqual({ quads: 1, chest: 1, triceps: 0.5, frontDelts: 0.5 });
   });
   test('kolor postaci zależy od liczby serii', () => {
-    expect([0, 0.5, 9.5, 10, 19.5, 20, 29.5, 30, 200].map(muscleLevel)).toEqual([0, 1, 1, 2, 2, 3, 3, 4, 4]);
+    expect([0, 0.5, 4.5, 5, 9.5, 10, 14.5, 15, 200].map(muscleLevel)).toEqual([0, 1, 1, 2, 2, 3, 3, 4, 4]);
   });
   test('usunięte partie przechodzą na sąsiednie także w zapisanych ćwiczeniach', () => {
     const row = { id: 'x', name: 'X', custom: true, primary: 'neck', secondary: ['traps', 'tibialis'] } as unknown as Exercise;
