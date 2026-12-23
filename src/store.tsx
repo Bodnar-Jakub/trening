@@ -4,6 +4,7 @@ import { liveQuery } from 'dexie';
 import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { CATALOG } from './catalog';
 import { db, getActive, getSettings } from './db';
+import { currentMuscle } from './types';
 import type { ActiveWorkout, Exercise, ExerciseRow, Gym, Plan, Settings, Workout } from './types';
 
 interface Raw { rows: ExerciseRow[]; workouts: Workout[]; plans: Plan[]; gyms: Gym[]; settings: Settings }
@@ -24,6 +25,10 @@ export function mergeExercises(rows: ExerciseRow[]): Exercise[] {
     CATALOG.map((e) => [e.id, { ...e, name: L(e.en!, e.name), aliases: [...e.aliases!, e.name] }]),
   );
   for (const r of rows) if (by.has(r.id) || r.custom) by.set(r.id, { ...by.get(r.id), ...r } as Exercise);
+  for (const e of by.values()) {
+    const primary = currentMuscle(e.primary);
+    by.set(e.id, { ...e, primary, secondary: [...new Set(e.secondary.map(currentMuscle))].filter((m) => m !== primary) });
+  }
   return [...by.values()].sort((a, b) => a.name.localeCompare(b.name, getLang()));
 }
 

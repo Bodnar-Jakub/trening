@@ -220,7 +220,7 @@ const BY_MUSCLE: Record<Muscle, string> = {
   chest: 'chest-press-machine', upperBack: 'seated-row-machine', lats: 'lat-pulldown-cable', traps: 'shrug-dumbbell', lowerBack: 'back-extension-hyperextension',
   frontDelts: 'shoulder-press-dumbbell', sideDelts: 'lateral-raise-dumbbell', rearDelts: 'rear-delt-reverse-fly-machine', biceps: 'bicep-curl-dumbbell', triceps: 'triceps-pushdown',
   forearms: 'seated-wrist-extension-barbell', quads: 'squat-barbell', hamstrings: 'seated-leg-curl-machine', glutes: 'hip-thrust-barbell', adductors: 'hip-adduction-machine',
-  abductors: 'hip-abduction-machine', calves: 'standing-calf-raise-machine', abs: 'crunch', neck: 'lying-neck-curls-weighted', hipFlexors: 'hanging-knee-raise', tibialis: 'tibialis-raise',
+  abductors: 'hip-abduction-machine', calves: 'standing-calf-raise-machine', abs: 'crunch', hipFlexors: 'hanging-knee-raise',
 };
 
 const table = (t: string) => new Map(t.trim().split('\n').map((l) => l.split('|') as [string, string]));

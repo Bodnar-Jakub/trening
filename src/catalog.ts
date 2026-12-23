@@ -136,8 +136,8 @@ Unoszenie kolan w zwisie|Hanging Knee Raise|bodyweight|abs||bw_added
 Deska|Plank|bodyweight|abs||time
 Kółko do brzucha|Ab Wheel|other|abs||reps
 Russian twist|Russian Twist (Bodyweight)|bodyweight|abs||bw_added|Russian Twist (Weighted)
-Zginanie szyi z obciążeniem|Lying Neck Curls (Weighted)|other|neck|||Lying Neck Curls
-Prostowanie szyi z obciążeniem|Lying Neck Extension (Weighted)|other|neck
+Zginanie szyi z obciążeniem|Lying Neck Curls (Weighted)|other|traps|||Lying Neck Curls
+Prostowanie szyi z obciążeniem|Lying Neck Extension (Weighted)|other|traps
 `;
 
 // Ćwiczenia popularne w społeczności science-based lifting (SBL).
@@ -180,7 +180,7 @@ Prostowanie nóg w odchyleniu|Reclined Leg Extension (Machine)|machine|quads
 Sissy squat|Sissy Squat|bodyweight|quads||bw_added
 Unoszenie kolana na wyciągu z mankietem|Cuffed Hip Flexor Raise (Cable)|cable|hipFlexors
 Wspięcia na palce w rozciągnięciu|Lengthened Partial Calf Raise|machine|calves
-Tibialis raise|Tibialis Raise|bodyweight|tibialis||bw_added
+Tibialis raise|Tibialis Raise|bodyweight|calves||bw_added
 Uginanie nadgarstków na wyciągu|Wrist Curl (Cable)|cable|forearms
 Prostowanie nadgarstków na wyciągu|Wrist Extension (Cable)|cable|forearms
 `;

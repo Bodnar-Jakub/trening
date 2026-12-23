@@ -19,11 +19,12 @@ export const MUSCLES = names({
   abductors: ['Abductors', 'Odwodziciele'],
   hipFlexors: ['Hip flexors', 'Zginacze biodra'],
   calves: ['Calves', 'Łydki'],
-  tibialis: ['Tibialis', 'Piszczelowe'],
   abs: ['Abs', 'Brzuch'],
-  neck: ['Neck', 'Szyja'],
 });
 export type Muscle = keyof typeof MUSCLES;
+/** Partie usunięte z aplikacji; starsze własne ćwiczenia i kopie zapasowe mogą je jeszcze mieć. */
+const OLD_MUSCLES: Record<string, Muscle> = { neck: 'traps', tibialis: 'calves' };
+export const currentMuscle = (m: Muscle): Muscle => OLD_MUSCLES[m] ?? m;
 
 export const EQUIPMENT = names({
   barbell: ['Barbell', 'Sztanga'],

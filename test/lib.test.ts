@@ -153,7 +153,12 @@ describe('statystyki', () => {
     expect(r).toEqual({ quads: 1, chest: 1, triceps: 0.5, frontDelts: 0.5 });
   });
   test('kolor postaci zależy od liczby serii', () => {
-    expect([0, 0.5, 9.5, 10, 19.5, 20, 39.5, 40, 200].map(muscleLevel)).toEqual([0, 1, 1, 2, 2, 3, 3, 4, 4]);
+    expect([0, 0.5, 9.5, 10, 19.5, 20, 29.5, 30, 200].map(muscleLevel)).toEqual([0, 1, 1, 2, 2, 3, 3, 4, 4]);
+  });
+  test('usunięte partie przechodzą na sąsiednie także w zapisanych ćwiczeniach', () => {
+    const row = { id: 'x', name: 'X', custom: true, primary: 'neck', secondary: ['traps', 'tibialis'] } as unknown as Exercise;
+    expect(mergeExercises([row]).find((e) => e.id === 'x')).toMatchObject({ primary: 'traps', secondary: ['calves'] });
+    expect(mergeExercises([]).filter((e) => !(e.primary in MUSCLES) || e.secondary.some((m) => !(m in MUSCLES)))).toEqual([]);
   });
   test('każda partia jest narysowana na postaci', () => {
     const drawn = new Set([...BODY.front.muscles, ...BODY.back.muscles].map(([m]) => m));
