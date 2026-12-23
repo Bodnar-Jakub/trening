@@ -105,7 +105,7 @@ Powód: maszyny na różnych siłowniach mają różne profile oporu, więc ten 
 - 1RM według Epleya: ciężar × (1 + powtórzenia / 30); dla 1 powtórzenia sam ciężar. Tylko 1–12 powtórzeń.
 - Objętość to ciężar × powtórzenia. Bez pomiarów ciała liczymy tylko obciążenie dodatkowe; ćwiczenia ze wspomaganiem i bez ciężaru mają objętość 0.
 - Serie rozgrzewkowe nie liczą się do objętości, serii na partię ani rekordów.
-- Partia główna: 1 seria. Pomocnicza: 0,5, i tylko w ciężkich ćwiczeniach złożonych (przysiady, martwe ciągi, wyciskania, podciąganie, ciężkie wiosłowania, dipy, hip thrust, wykroki). Pozostałe ćwiczenia nie mają partii pomocniczych. Przypisanie jest w katalogu ćwiczeń.
+- Partia główna: 1 seria. Partia trenowana przy okazji: 0,25, 0,5 albo 0,75 serii, osobno dla każdego ćwiczenia (decyzja użytkownika z 2026-12-23). Uzasadnienie: `2026-12-23-mnozniki-partii.md`.
 - Rekordy: największy ciężar, 1RM, objętość serii; dla ćwiczeń bez ciężaru najwięcej powtórzeń lub najdłuższy czas; przy wspomaganiu najmniejsze wspomaganie.
 - Pierwszy trening z ćwiczeniem to punkt odniesienia, nie rekord.
 - Tydzień zaczyna się w poniedziałek.
@@ -146,5 +146,5 @@ Wygląd szczegółowy, nazwy w kodzie, skład listy ćwiczeń i struktura tabel,
 
 - **Trening:** karta tygodnia (dni z treningiem, cel do zmiany, passa tygodni), pusty trening i powtórka ostatniego, karty planów z rysunkami ćwiczeń, typowym czasem i rozwijaną listą z ostatnim wynikiem. „Teraz kolej na” wskazuje plan po ostatnio wykonanym w tym samym folderze.
 - **Historia:** kalendarz (przesuwanie palcem, złota kropka = rekord, liczba = kilka treningów jednego dnia) z podsumowaniem miesiąca, szukanie w całej historii, powtórzenie treningu prosto z listy. Lista zaczyna się od miesiąca pokazanego w kalendarzu.
-- **Postać w Historii:** pod podsumowaniem miesiąca sylwetka z przodu i z tyłu (`src/body.ts`). Kolor partii zależy od serii roboczych w pokazanym miesiącu, z wybranej siłowni: 0 szary, 1–4 niebieski, 5–9 zielony, 10–14 pomarańczowy, od 15 czerwony. Progi są niskie, bo użytkownik trenuje często, ale z małą objętością. Partia pomocnicza liczy się za pół serii. Szyja i piszczelowe nie są partiami; ich ćwiczenia liczą się do kapturów i łydek. Dotknięcie mięśnia pokazuje nazwę i liczbę serii.
+- **Postać w Historii:** pod podsumowaniem miesiąca sylwetka z przodu i z tyłu (`src/body.ts`). Kolor partii zależy od serii roboczych w pokazanym miesiącu, z wybranej siłowni: 0 szary, 1–5 niebieski, 6–11 zielony, 12–15 pomarańczowy, od 16 czerwony. Progi są niskie, bo użytkownik trenuje często, ale z małą objętością. Partie trenowane przy okazji liczą się według mnożnika ćwiczenia. Szyja i piszczelowe nie są partiami; ich ćwiczenia liczą się do kapturów i łydek. Dotknięcie mięśnia pokazuje nazwę i liczbę serii.
 - Animacje są krótkie i wyłączają się przy systemowym ograniczeniu ruchu.

@@ -24,6 +24,7 @@ export const MUSCLES = names({
 export type Muscle = keyof typeof MUSCLES;
 /** Partie usunięte z aplikacji; starsze własne ćwiczenia i kopie zapasowe mogą je jeszcze mieć. */
 const OLD_MUSCLES: Record<string, Muscle> = { neck: 'traps', tibialis: 'calves' };
+export type Shares = Partial<Record<Muscle, number>>;
 export const currentMuscle = (m: Muscle): Muscle => OLD_MUSCLES[m] ?? m;
 
 export const EQUIPMENT = names({
@@ -53,8 +54,8 @@ export interface Exercise {
   aliases?: string[];
   equipment: Equipment;
   primary: Muscle;
-  /** Partie liczone za pół serii; tylko ciężkie ćwiczenia złożone. */
-  secondary: Muscle[];
+  /** Partie trenowane przy okazji i jaka część serii się na nie liczy. */
+  secondary: Shares;
   measure: Measure;
   /** Wyniki osobno dla każdej siłowni. */
   gymSpecific: boolean;
@@ -64,6 +65,15 @@ export interface Exercise {
 }
 /** Wiersz w bazie: własne ćwiczenie w całości albo zmiany względem katalogu. */
 export type ExerciseRow = Partial<Exercise> & { id: string };
+/** Starsze własne ćwiczenia mają samą listę partii; każda liczyła się za pół serii. */
+export function currentShares(old: Shares | Muscle[], primary: Muscle): Shares {
+  const out: Shares = {};
+  for (const [m, n] of Array.isArray(old) ? old.map((m) => [m, 0.5] as const) : (Object.entries(old) as [Muscle, number][])) {
+    const now = currentMuscle(m);
+    if (now !== primary) out[now] = Math.max(out[now] ?? 0, n);
+  }
+  return out;
+}
 
 export type SetType = 'warmup' | 'normal' | 'failure' | 'drop';
 

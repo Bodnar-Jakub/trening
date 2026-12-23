@@ -2,9 +2,9 @@ import { L } from '../lib/i18n';
 import { useMemo, useState } from 'react';
 import { defaultGymSpecific } from '../catalog';
 import { db } from '../db';
-import { fold } from '../lib/format';
+import { fold, num } from '../lib/format';
 import { useActive, useData } from '../store';
-import { EQUIPMENT, MEASURES, MUSCLES, uid, type Equipment, type Exercise, type Measure, type Muscle } from '../types';
+import { currentShares, EQUIPMENT, MEASURES, MUSCLES, uid, type Shares, type Equipment, type Exercise, type Measure, type Muscle } from '../types';
 import { Figure } from './Figure';
 import { Empty, Field, Icon, Options, Sheet, Toggle } from './kit';
 
@@ -18,6 +18,9 @@ export const MuscleSelect = ({ value, onChange, empty, label }: { value: Muscle 
   </select>
 );
 
+/** Kolejność mnożników przy dotykaniu partii; po ostatnim partia się odznacza. */
+const NEXT_SHARE: Record<number, number> = { 0.5: 0.75, 0.75: 0.25 };
+const sharesText = (s: Shares) => (Object.entries(s) as [Muscle, number][]).sort((a, b) => b[1] - a[1]).map(([m, n]) => `${MUSCLES[m].toLowerCase()} ×${num(n)}`).join(', ');
 export const exerciseMeta = (e: Exercise) => `${MUSCLES[e.primary]} · ${EQUIPMENT[e.equipment]}`;
 
 export function ExerciseList({ onPick, selected, showHidden = false }: { onPick: (e: Exercise) => void; selected?: string[]; showHidden?: boolean }) {
@@ -37,7 +40,7 @@ export function ExerciseList({ onPick, selected, showHidden = false }: { onPick:
       if (kind === 'hidden' ? !e.hidden : e.hidden) return false;
       if (kind === 'sbl' && !e.sbl) return false;
       if (kind === 'custom' && !e.custom) return false;
-      if (muscle && e.primary !== muscle && !e.secondary.includes(muscle)) return false;
+      if (muscle && e.primary !== muscle && (e.secondary[muscle] ?? 0) < 0.5) return false;
       if (eq && e.equipment !== eq) return false;
       const text = fold([e.name, e.en, ...(e.aliases ?? [])].join(' '));
       return words.every((w) => text.includes(w));
@@ -98,7 +101,7 @@ export function PickerSheet({ title, multi, onDone, onClose }: { title: string; 
 export function ExerciseForm({ exercise, onClose, onSaved }: { exercise?: Exercise; onClose: () => void; onSaved?: (e: Exercise) => void }) {
   const { exercises, workouts, plans } = useData();
   const [e, set] = useState<Exercise>(exercise ?? {
-    id: uid(), name: '', equipment: 'machine', primary: 'chest', secondary: [], measure: 'weight_reps', gymSpecific: true, custom: true,
+    id: uid(), name: '', equipment: 'machine', primary: 'chest', secondary: {}, measure: 'weight_reps', gymSpecific: true, custom: true,
   });
   const active = useActive();
   const [touched, setTouched] = useState(!!exercise);
@@ -124,25 +127,25 @@ export function ExerciseForm({ exercise, onClose, onSaved }: { exercise?: Exerci
             }}><Options of={EQUIPMENT} /></select>
           </Field>
           <Field label={L('Primary muscle', 'Partia główna')}>
-            <select value={e.primary} onChange={(x) => patch({ primary: x.target.value as Muscle, secondary: e.secondary.filter((m) => m !== x.target.value) })}>
+            <select value={e.primary} onChange={(x) => { const primary = x.target.value as Muscle; patch({ primary, secondary: currentShares(e.secondary, primary) }); }}>
               <Options of={MUSCLES} />
             </select>
           </Field>
           <Field label={L('What you log', 'Zapisywany wynik')}>
             <select value={e.measure} onChange={(x) => patch({ measure: x.target.value as Measure })}><Options of={MEASURES} /></select>
           </Field>
-          <details className="more"><summary>{L('Secondary muscles', 'Partie pomocnicze')} ({e.secondary.length})</summary>
-            <p className="hint">{L('These count as half a set. Select them only for heavy compound lifts.', 'Liczą się za pół serii. Zaznaczaj je tylko w ciężkich ćwiczeniach złożonych.')}</p>
+          <details className="more"><summary>{L('Secondary muscles', 'Partie pomocnicze')} ({Object.keys(e.secondary).length})</summary>
+            <p className="hint">{L('Trained along the way. Tap to choose how much of a set counts: ×0.5, ×0.75, ×0.25 or none.', 'Trenowane przy okazji. Dotykaj, żeby wybrać, jaka część serii się liczy: ×0,5, ×0,75, ×0,25 albo nic.')}</p>
             <div className="chips wrap">
               {entries(MUSCLES).filter(([k]) => k !== e.primary).map(([k, v]) => {
-                const on = e.secondary.includes(k);
-                return <button key={k} className="chip" aria-pressed={on} onClick={() => patch({ secondary: on ? e.secondary.filter((m) => m !== k) : [...e.secondary, k] })}>{v}</button>;
+                const share = e.secondary[k];
+                return <button key={k} className="chip" aria-pressed={!!share} onClick={() => { const { [k]: _, ...rest } = e.secondary; const next = share ? NEXT_SHARE[share] : 0.5; patch({ secondary: next ? { ...rest, [k]: next } : rest }); }}>{v}{share && ` ×${num(share)}`}</button>;
               })}
             </div>
           </details>
         </>
       ) : (
-        <p className="hint">{e.name}: {exerciseMeta(e)}{e.secondary.length > 0 && `. ${L('Secondary:', 'Pomocniczo:')} ${e.secondary.map((m) => MUSCLES[m].toLowerCase()).join(', ')}`}.</p>
+        <p className="hint">{e.name}: {exerciseMeta(e)}{Object.keys(e.secondary).length > 0 && `. ${L('Along the way:', 'Przy okazji:')} ${sharesText(e.secondary)}`}.</p>
       )}
       <Toggle label={L('Separate results for each gym', 'Wyniki osobno dla każdej siłowni')} hint={L('Turn on when the equipment differs between gyms.', 'Włącz, gdy sprzęt różni się między siłowniami.')} value={e.gymSpecific} onChange={(v) => { setTouched(true); patch({ gymSpecific: v }); }} />
       {exercise && <Toggle label={L('Hide from the exercise list', 'Ukryj na liście ćwiczeń')} value={!!e.hidden} onChange={(hidden) => patch({ hidden })} />}

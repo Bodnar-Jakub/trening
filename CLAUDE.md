@@ -15,7 +15,7 @@ What the app does and why: `docs/superpowers/specs/2026-12-22-tracker-treningow-
 - Runs from the phone's home screen. No accounts, no server; data stays on the device.
 - No rest countdown and no end-of-rest notification. The top bar shows time since the last completed set instead.
 - The gym is chosen per workout. Results from gym-specific machines are never mixed between gyms.
-- Secondary muscles count only in truly heavy compound lifts.
+- Muscles trained along the way count as 0.25, 0.5 or 0.75 of a set, chosen per exercise from research: `docs/superpowers/specs/2026-12-23-mnozniki-partii.md`.
 - The catalogue includes exercises from the science-based lifting (SBL) community.
 - New exercises start with 2 sets, in workouts and in plans.
 - English by default, Polish in Settings. Dark by default, light in Settings.

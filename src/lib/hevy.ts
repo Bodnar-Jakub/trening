@@ -118,7 +118,7 @@ export function guessNew(name: string, timed: boolean): Exercise {
     : /barbell|ez bar|trap bar/.test(t) ? 'barbell' : /dumbbell/.test(t) ? 'dumbbell'
     : /bodyweight/.test(t) ? 'bodyweight' : 'other';
   return {
-    id: uid(), name, aliases: [name], equipment, primary: 'chest', secondary: [],
+    id: uid(), name, aliases: [name], equipment, primary: 'chest', secondary: {},
     measure: timed ? 'time' : /assisted/.test(t) ? 'bw_assisted' : equipment === 'bodyweight' ? 'bw_added' : 'weight_reps',
     gymSpecific: defaultGymSpecific(equipment), custom: true,
   };

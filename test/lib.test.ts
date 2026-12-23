@@ -148,17 +148,17 @@ describe('statystyki', () => {
     expect(r.map((x) => x.count)).toEqual([1, 0, 1]);
     expect(r[0].volume).toBe(1640);
   });
-  test('serie na partię: pomocnicza za pół, tylko w ciężkich', () => {
+  test('serie na partię: pomocnicza według mnożnika ćwiczenia', () => {
     const r = muscleSets([a], map);
     expect(r).toEqual({ quads: 1, chest: 1, triceps: 0.5, frontDelts: 0.5 });
   });
   test('kolor postaci zależy od liczby serii', () => {
-    expect([0, 0.5, 4.5, 5, 9.5, 10, 14.5, 15, 200].map(muscleLevel)).toEqual([0, 1, 1, 2, 2, 3, 3, 4, 4]);
+    expect([0, 0.25, 5.75, 6, 11.75, 12, 15.75, 16, 200].map(muscleLevel)).toEqual([0, 1, 1, 2, 2, 3, 3, 4, 4]);
   });
   test('usunięte partie przechodzą na sąsiednie także w zapisanych ćwiczeniach', () => {
     const row = { id: 'x', name: 'X', custom: true, primary: 'neck', secondary: ['traps', 'tibialis'] } as unknown as Exercise;
-    expect(mergeExercises([row]).find((e) => e.id === 'x')).toMatchObject({ primary: 'traps', secondary: ['calves'] });
-    expect(mergeExercises([]).filter((e) => !(e.primary in MUSCLES) || e.secondary.some((m) => !(m in MUSCLES)))).toEqual([]);
+    expect(mergeExercises([row]).find((e) => e.id === 'x')).toMatchObject({ primary: 'traps', secondary: { calves: 0.5 } });
+    expect(mergeExercises([]).filter((e) => !(e.primary in MUSCLES) || Object.keys(e.secondary).some((m) => !(m in MUSCLES)))).toEqual([]);
   });
   test('każda partia jest narysowana na postaci', () => {
     const drawn = new Set([...BODY.front.muscles, ...BODY.back.muscles].map(([m]) => m));

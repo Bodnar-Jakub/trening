@@ -100,7 +100,7 @@ export function ProgressScreen() {
               <tbody>{muscles.map((r) => <tr key={r.m}><td>{MUSCLES[r.m]}</td><td><i style={{ width: `calc((100% - 34px) * ${r.n / top})` }} /><b>{num(r.n, 1)}</b></td><td>{num(r.avg, 1)}</td></tr>)}</tbody>
             </table>
           )}
-          <p className="hint">{L('All gyms, excluding warm-ups. Secondary muscles count as half a set, and only in heavy compound lifts. The weekly average covers the selected range.', 'Ze wszystkich siłowni, bez rozgrzewki. Partie pomocnicze liczą się za pół serii i tylko w ciężkich ćwiczeniach złożonych. Średnia tygodniowa dotyczy wybranego zakresu.')}</p>
+          <p className="hint">{L('All gyms, excluding warm-ups. Muscles trained along the way count as part of a set, depending on the exercise. The weekly average covers the selected range.', 'Ze wszystkich siłowni, bez rozgrzewki. Partie trenowane przy okazji liczą się za część serii, zależnie od ćwiczenia. Średnia tygodniowa dotyczy wybranego zakresu.')}</p>
         </section>
         <button className="secondary" onClick={() => go('exercises')}>{L('Progress by exercise', 'Postępy w ćwiczeniach')}</button>
       </main>
