@@ -44,7 +44,7 @@ function App() {
         : page === 'import' ? <ImportScreen />
         : <StartScreen />}
       {!focus && (
-        <nav className="tabs weave">
+        <nav className="tabs">
           {active && page !== '' && <ActiveBar />}
           <div style={{ '--at': tabs().findIndex(([p]) => p === page) } as CSSProperties} data-none={!tabs().some(([p]) => p === page) || undefined}>{tabs().map(([p, label, icon]) => <a key={p} href={`#/${p}`} aria-current={page === p ? 'page' : undefined}><Icon name={icon} /><span>{label}</span></a>)}</div>
         </nav>
@@ -55,7 +55,7 @@ function App() {
 
 function ActiveBar() {
   const a = useActive();
-  return a ? <a className="active-bar carbon" href="#/active"><span>{a.name || L('Workout', 'Trening')} · <Elapsed since={a.start} /></span><b>{L('Resume', 'Wróć')}</b></a> : null;
+  return a ? <a className="active-bar" href="#/active"><span>{a.name || L('Workout', 'Trening')} · <Elapsed since={a.start} /></span><b>{L('Resume', 'Wróć')}</b></a> : null;
 }
 
 class Boundary extends Component<{ children: ReactNode }, { error?: Error }> {

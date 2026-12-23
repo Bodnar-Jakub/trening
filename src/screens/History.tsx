@@ -183,7 +183,7 @@ function SessionEdit({ w: original, onDone }: { w: Workout; onDone: () => void }
   const patch = (p: Partial<Workout>) => set((x) => ({ ...x, ...p }));
   return (
     <>
-      <header className="top weave">
+      <header className="top">
         <button className="link" onClick={() => { if (!dirty || confirm(L('Discard changes?', 'Porzucić zmiany?'))) onDone(); }}>{L('Cancel', 'Anuluj')}</button>
         <h1>{L('Edit', 'Edycja')}</h1>
         <button className="small" disabled={!items.length || !min || Number.isNaN(at)} onClick={async () => {

@@ -363,7 +363,7 @@ const tests = {
     await p.getByText('1 seria · ostatnio 80 kg × 8').or(p.getByText('1 seria · ostatnio 80 × 8')).waitFor();
     if (SHOTS) await p.waitForTimeout(700), await p.screenshot({ path: `${SHOTS}/start.png`, fullPage: true });
     const bar = await p.locator('.tabs').evaluate((t) => innerHeight - t.getBoundingClientRect().bottom);
-    assert.equal(bar, 0, 'pasek zakładek przylega do dołu');
+    assert.equal(bar, 14, 'pasek zakładek pływa nad dołem');
     const heads = [];
     for (const path of ['', 'history', 'progress', 'exercises']) { await at(p, `${path}`); await p.locator('main.enter').waitFor(); heads.push(await p.locator('header').evaluate((h) => h.offsetHeight)); }
     assert.equal(new Set(heads).size, 1, `równe nagłówki: ${heads}`);

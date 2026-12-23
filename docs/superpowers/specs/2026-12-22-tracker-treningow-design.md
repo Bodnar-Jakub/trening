@@ -33,7 +33,7 @@ Powiadomienia nie są potrzebne, więc główna wada wybranego podejścia odpada
 
 ## Ekrany
 
-Dolny pasek: **Trening**, **Historia**, **Postępy**, **Ćwiczenia**. Ustawienia pod ikoną na ekranie Trening. Interfejs domyślnie po angielsku, polski do wyboru w ustawieniach (dotyczy też nazw ćwiczeń); kilogramy, układ na telefon, motyw ciemny, z możliwością włączenia jasnego. Wygląd „Quiet”: grafitowe, zaokrąglone karty, czerwony akcent, splot węglowy na nagłówku, dolnym pasku, liczniku przerwy i rekordach; czcionka Figtree dołączona do aplikacji.
+Dolny pasek: **Trening**, **Historia**, **Postępy**, **Ćwiczenia**. Ustawienia pod ikoną na ekranie Trening. Interfejs domyślnie po angielsku, polski do wyboru w ustawieniach (dotyczy też nazw ćwiczeń); kilogramy, układ na telefon, motyw ciemny, z możliwością włączenia jasnego. Wygląd „Big + Float” (wybrany przez użytkownika 2026-12-23): czarne tło, karty z cienką ramką, duże kilogramy, powtórzenia, czas od ostatniej serii i przyciski, bieżąca seria podświetlona, dolny pasek pływa nad krawędzią i mieści też wznowienie treningu; czerwony akcent, splot węglowy na rekordach i trwającym treningu; czcionka Figtree dołączona do aplikacji.
 
 Serię usuwa przesunięcie wiersza w lewo, minus przy liczbie serii albo menu serii; usunięcie serii i ćwiczenia można cofnąć przez 6 sekund. Bieżąca seria ma przyciski − i + (2,5 kg, 1 powtórzenie, 5 sekund). Ćwiczenie dodane do treningu bez historii dostaje 2 serie, a z historią tyle, ile było ostatnio; w planie zawsze 2.
 

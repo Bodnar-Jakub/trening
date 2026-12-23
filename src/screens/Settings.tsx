@@ -124,7 +124,7 @@ export function SettingsScreen() {
           <div className="swatches" role="group" aria-label={L('Colours', 'Kolory')}>
             {colors().map(([color, name]) => (
               <button key={color} className="swatch" data-color={color} aria-pressed={settings.color === color} onClick={() => patchSettings({ color })}>
-                <span className="weave"><i /><em>{settings.color === color && <Icon name="check" size={16} />}</em></span>
+                <span><i /><em>{settings.color === color && <Icon name="check" size={16} />}</em></span>
                 <span>{name}</span>
               </button>
             ))}

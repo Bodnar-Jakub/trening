@@ -28,7 +28,7 @@ export const IconButton = ({ label, icon, size, className = '', ...rest }: { lab
 );
 
 export const Header = ({ title, sub, backTo, children }: { title: ReactNode; sub?: ReactNode; backTo?: string; children?: ReactNode }) => (
-  <header className="top weave">
+  <header className="top">
     {backTo !== undefined && <IconButton label={L('Back', 'Wstecz')} icon="back" onClick={() => back(backTo)} />}
     <div className="heading"><h1>{title}</h1>{typeof sub === 'string' ? <small className="sub">{sub}</small> : sub}</div>
     {children}

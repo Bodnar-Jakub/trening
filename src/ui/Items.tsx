@@ -110,7 +110,7 @@ function ItemCard({ item, ex, prev, mode, gymId, group, current, medals, first, 
   const kg = KG_LABEL[ex.measure];
   const timed = ex.measure === 'time';
   const rpe = mode !== 'plan';
-  const cols = ['34px', 'minmax(38px,1fr)', kg && 'minmax(62px,1.1fr)', 'minmax(38px,.9fr)', rpe && '40px', mode === 'live' && '44px'].filter(Boolean).join(' ');
+  const cols = ['no', 'prev', kg && 'kg', 'reps', rpe && 'rpe', mode === 'live' && 'tick'].filter(Boolean).map((c) => `var(--c-${c})`).join(' ');
   const edit = (id: string, p: Partial<SetRow>) =>
     patch((i) => ({ ...i, sets: i.sets.map((s) => {
       if (s.id !== id) return s;

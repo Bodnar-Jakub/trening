@@ -19,7 +19,7 @@ What the app does and why: `docs/superpowers/specs/2026-12-22-tracker-treningow-
 - The catalogue includes exercises from the science-based lifting (SBL) community.
 - New exercises start with 2 sets, in workouts and in plans.
 - English by default, Polish in Settings. Dark by default, light in Settings.
-- The look is red with carbon-fibre details; 6 colour sets are selectable in Settings.
+- The look is "Big + Float", picked by the user from samples: black, large set numbers, floating bottom bar. Red accent, carbon-fibre only on records and the workout in progress; 6 colour sets are selectable in Settings.
 - Every exercise has its own drawn icon (`src/figures.ts`).
 - Personal records are celebrated during the workout, as in Hevy.
 - Asked to shrink the code, the user chose to keep every feature.
@@ -54,5 +54,5 @@ node tools/perf.mjs dist 4303
 After a push, check that the GitHub Actions run for that exact commit succeeded and that the live files match the build. Twice, `deploy-pages` failed with "No artifacts named github-pages"; `gh run rerun <id>` fixed it both times.
 
 ## Open (23 December 2026)
-- The bottom bar was fixed to sit flush on iPhone, but the user has not confirmed it.
+- The bottom bar now floats (`--dock` in `src/style.css`); its gap from the bottom edge has not been checked on an iPhone.
 - Ideas offered, none chosen yet: progression targets (recommended first), automatic backup, plans per gym, stricter records, weekly set targets per muscle, plateau alerts.
