@@ -1,3 +1,4 @@
+import { clock } from './lib/format';
 import { getLang, L, setLang } from './lib/i18n';
 import { liveQuery } from 'dexie';
 import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
@@ -89,15 +90,16 @@ export function setActive(next: ActiveWorkout | undefined | ((a: ActiveWorkout) 
 export const useActive = () => useSyncExternalStore(subscribe, () => active);
 export const useSaveError = () => useSyncExternalStore(subscribe, () => saveError);
 
-export function useNow(on: boolean) {
-  const [now, set] = useState(Date.now);
+/** Czas od podanej chwili. Tyka sam, bez odświeżania ekranu, na którym stoi. */
+export function Elapsed({ since }: { since: number }) {
+  const [, tick] = useState('');
+  const text = () => clock((Date.now() - since) / 1000);
   useEffect(() => {
-    if (!on) return;
-    const tick = () => set(Date.now());
-    tick();
-    const t = setInterval(tick, 500);
-    document.addEventListener('visibilitychange', tick);
-    return () => { clearInterval(t); document.removeEventListener('visibilitychange', tick); };
-  }, [on]);
-  return now;
+    const update = () => tick(text());
+    update();
+    const t = setInterval(update, 500);
+    document.addEventListener('visibilitychange', update);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', update); };
+  }, [since]);
+  return text();
 }

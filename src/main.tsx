@@ -8,8 +8,7 @@ import { ExerciseScreen, ExercisesScreen, ProgressScreen } from './screens/Progr
 import { ImportScreen, SettingsScreen } from './screens/Settings';
 import { ActiveScreen, PlanScreen } from './screens/Workout';
 import { StartScreen } from './screens/Start';
-import { DataProvider, loadActive, useActive, useData, useNow } from './store';
-import { clock } from './lib/format';
+import { DataProvider, loadActive, useActive, useData, Elapsed } from './store';
 import { Icon } from './ui/kit';
 import '@fontsource-variable/figtree/wght.css';
 import './style.css';
@@ -56,8 +55,7 @@ function App() {
 
 function ActiveBar() {
   const a = useActive();
-  const now = useNow(true);
-  return a ? <a className="active-bar carbon" href="#/active"><span>{a.name || L('Workout', 'Trening')} · {clock((now - a.start) / 1000)}</span><b>{L('Resume', 'Wróć')}</b></a> : null;
+  return a ? <a className="active-bar carbon" href="#/active"><span>{a.name || L('Workout', 'Trening')} · <Elapsed since={a.start} /></span><b>{L('Resume', 'Wróć')}</b></a> : null;
 }
 
 class Boundary extends Component<{ children: ReactNode }, { error?: Error }> {

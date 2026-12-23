@@ -1,15 +1,34 @@
 import { getLang, L, locale } from './i18n';
 import type { Measure, SetRow, SetType } from '../types';
 
-export const num = (n: number | undefined, digits = 2) =>
-  n === undefined ? '' : n.toLocaleString(locale(), { maximumFractionDigits: digits, useGrouping: n >= 10000 });
+// Tworzenie formatera jest wielokrotnie droższe od samego formatowania, więc każdy powstaje raz na język.
+const numbers = new Map<string, Intl.NumberFormat>();
+export function num(n: number | undefined, digits = 2) {
+  if (n === undefined) return '';
+  const useGrouping = n >= 10000, key = `${locale()}|${digits}|${useGrouping}`;
+  let f = numbers.get(key);
+  if (!f) numbers.set(key, (f = new Intl.NumberFormat(locale(), { maximumFractionDigits: digits, useGrouping })));
+  return f.format(n);
+}
 /** Wartość do pola edycji: bez odstępów między tysiącami. */
 export const plain = (n: number | undefined) => (n === undefined ? '' : String(n).replace('.', L('.', ',')));
 
-export const date = (t: number) => new Date(t).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short', year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
-export const shortDate = (t: number) => new Date(t).toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
-export const fullDate = (t: number) => new Date(t).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' });
-export const time = (t: number) => new Date(t).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
+/** Formater daty odnawiany po zmianie języka albo strefy czasowej telefonu. */
+export function dateFormat(options: Intl.DateTimeFormatOptions) {
+  let key = '', f: Intl.DateTimeFormat;
+  return (t: number) => {
+    const now = locale() + new Date().getTimezoneOffset();
+    if (now !== key) { key = now; f = new Intl.DateTimeFormat(locale(), options); }
+    return Number.isNaN(t) ? 'Invalid Date' : f.format(t);
+  };
+}
+export const shortDate = dateFormat({ day: 'numeric', month: 'short' });
+export const fullDate = dateFormat({ day: 'numeric', month: 'short', year: 'numeric' });
+export const time = dateFormat({ hour: '2-digit', minute: '2-digit' });
+export const weekday = dateFormat({ weekday: 'short' });
+const thisYear = dateFormat({ weekday: 'short', day: 'numeric', month: 'short' });
+const otherYear = dateFormat({ weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+export const date = (t: number) => (new Date(t).getFullYear() === new Date().getFullYear() ? thisYear : otherYear)(t);
 
 export function clock(sec: number) {
   const s = Math.max(0, Math.round(sec));

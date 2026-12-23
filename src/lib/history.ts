@@ -10,9 +10,24 @@ export interface Prev {
 const doneSets = (w: Workout, exerciseId: string) =>
   w.items.filter((i) => i.exerciseId === exerciseId).flatMap((i) => i.sets.filter((s) => s.done));
 
+const index = new WeakMap<Workout[], Map<string, Workout[]>>();
+/** Treningi z danym ćwiczeniem w kolejności z listy. Indeks powstaje raz dla każdej wczytanej historii. */
+export function sessionsOf(workouts: Workout[], exerciseId: string): Workout[] {
+  let by = index.get(workouts);
+  if (!by) {
+    index.set(workouts, (by = new Map()));
+    for (const w of workouts)
+      for (const id of new Set(w.items.map((i) => i.exerciseId))) {
+        const list = by.get(id);
+        if (list) list.push(w); else by.set(id, [w]);
+      }
+  }
+  return by.get(exerciseId) ?? [];
+}
+
 export function prevSets(ex: Exercise, gymId: string | undefined, workouts: Workout[], before = Infinity): Prev | undefined {
   let other: Prev | undefined;
-  const sorted = workouts.filter((w) => w.start < before).sort((a, b) => b.start - a.start);
+  const sorted = sessionsOf(workouts, ex.id).filter((w) => w.start < before).sort((a, b) => b.start - a.start);
   for (const workout of sorted) {
     const sets = doneSets(workout, ex.id);
     if (!sets.length) continue;

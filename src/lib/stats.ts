@@ -1,6 +1,7 @@
 import { clock, num } from './format';
 import { L } from './i18n';
 import type { Exercise, Muscle, Plan, SetRow, Workout } from '../types';
+import { sessionsOf } from './history';
 import { addWeeks, e1rm, setVolume, weekStart } from './calc';
 
 export type Kind = 'kg' | 'e1rm' | 'volume' | 'reps' | 'sec' | 'assist';
@@ -60,16 +61,16 @@ function bests(ex: Exercise, workouts: Workout[], gymId: string | undefined, all
 }
 
 /** Dla ćwiczeń osobnych dla siłowni zakresem jest `gymId`. */
-export const bestRecords = (ex: Exercise, workouts: Workout[], gymId?: string) => bests(ex, workouts, gymId, false);
+export const bestRecords = (ex: Exercise, workouts: Workout[], gymId?: string) => bests(ex, sessionsOf(workouts, ex.id), gymId, false);
 
 export interface NewRecord { exerciseId: string; kind: Kind; value: number; prev: number; /** Seria, w której padł rekord. */ setId: string }
 
 export function newRecords(w: Workout, others: Workout[], exs: ExMap): NewRecord[] {
-  const earlier = others.filter((o) => o.start < w.start && o.id !== w.id);
   const out: NewRecord[] = [];
   for (const id of new Set(w.items.map((i) => i.exerciseId))) {
     const ex = exs.get(id);
     if (!ex) continue;
+    const earlier = sessionsOf(others, id).filter((o) => o.start < w.start && o.id !== w.id);
     const before = bests(ex, earlier, w.gymId, false);
     const now = bests(ex, [w], w.gymId, false);
     for (const kind of kindsFor(ex)) {
@@ -80,8 +81,10 @@ export function newRecords(w: Workout, others: Workout[], exs: ExMap): NewRecord
   return out;
 }
 
-/** Rekordy wszystkich treningów w jednym przejściu: to samo co newRecords dla każdego z osobna. */
+let latest: { workouts: Workout[]; exs: ExMap; out: Map<string, NewRecord[]> } | undefined;
+/** Rekordy wszystkich treningów w jednym przejściu: to samo co newRecords dla każdego z osobna. Wynik zostaje do zmiany danych. */
 export function recordHistory(workouts: Workout[], exs: ExMap): Map<string, NewRecord[]> {
+  if (latest?.workouts === workouts && latest.exs === exs) return latest.out;
   const top = new Map<string, Partial<Record<Kind, number>>>();
   const out = new Map<string, NewRecord[]>();
   for (const w of [...workouts].sort((a, b) => a.start - b.start)) {
@@ -102,6 +105,7 @@ export function recordHistory(workouts: Workout[], exs: ExMap): Map<string, NewR
     }
     if (found.length) out.set(w.id, found);
   }
+  latest = { workouts, exs, out };
   return out;
 }
 
@@ -114,7 +118,7 @@ export interface Point { t: number; value: number }
 /** Najlepszy wynik z każdego treningu; dla 'total' łączna objętość ćwiczenia. */
 export function exerciseSeries(ex: Exercise, workouts: Workout[], kind: Kind | 'total', gymId?: string): Point[] {
   const out: Point[] = [];
-  for (const w of [...workouts].sort((a, b) => a.start - b.start)) {
+  for (const w of [...sessionsOf(workouts, ex.id)].sort((a, b) => a.start - b.start)) {
     if (!inScope(ex, w, gymId, false)) continue;
     const value = kind === 'total' ? workoutVolume(w, new Map([[ex.id, ex]])) || undefined : bests(ex, [w], gymId, false)[kind]?.value;
     if (value !== undefined) out.push({ t: w.start, value });

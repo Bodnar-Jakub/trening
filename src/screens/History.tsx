@@ -2,7 +2,7 @@ import { L, locale } from '../lib/i18n';
 import { useMemo, useRef, useState } from 'react';
 import { begin, toPlanItems } from '../actions';
 import { db } from '../db';
-import { count, date, duration, fold, num, plural, setMark, setText, shortDate, time, word } from '../lib/format';
+import { count, date, duration, fold, num, plural, setMark, setText, shortDate, time, word, weekday } from '../lib/format';
 import { setValid } from '../lib/history';
 import { newRecords, recordHistory, workoutSets, workoutVolume } from '../lib/stats';
 import { go, useGuard } from '../router';
@@ -95,7 +95,7 @@ export function HistoryScreen() {
             <article className="card session">
               <a className="cover" href={`#/history/${w.id}`} aria-label={`${w.name}, ${date(w.start)}`} />
               <div className="named">
-                <span className="tile"><b>{new Date(w.start).getDate()}</b><small>{new Date(w.start).toLocaleDateString(locale(), { weekday: 'short' }).replace('.', '')}</small></span>
+                <span className="tile"><b>{new Date(w.start).getDate()}</b><small>{weekday(w.start).replace('.', '')}</small></span>
                 <span><b>{w.name}</b><small>{dayKey(w.start) === dayKey(Date.now()) ? `${L('Today', 'Dziś')}, ` : ''}{time(w.start)} · {gymName(w.gymId)}</small></span>
                 <IconButton label={`${L('Repeat', 'Powtórz')} ${w.name}`} icon="repeat" size={20} className="round" onClick={() => begin(d, active, d.settings.lastGymId ?? w.gymId, w)} />
               </div>

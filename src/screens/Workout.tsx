@@ -2,11 +2,11 @@ import { L } from '../lib/i18n';
 import { useMemo, useState } from 'react';
 import { finishWorkout, freshItem, refill } from '../actions';
 import { db, patchSettings } from '../db';
-import { clock, count, duration, num, plural, word } from '../lib/format';
+import { count, duration, num, plural, word } from '../lib/format';
 import { lastSetAt, planDiffers } from '../lib/history';
 import { freshRecords, KINDS, newRecords, recordValue, workoutSets, workoutVolume, type NewRecord } from '../lib/stats';
 import { go, useGuard } from '../router';
-import { currentActive, setActive, useActive, useData, useNow, useSaveError } from '../store';
+import { currentActive, setActive, useActive, useData, Elapsed, useSaveError } from '../store';
 import { uid, type ActiveWorkout, type Exercise, type Plan } from '../types';
 import { Figure } from '../ui/Figure';
 import { Items } from '../ui/Items';
@@ -76,7 +76,6 @@ function PlanForm({ existing }: { existing?: Plan }) {
 export function ActiveScreen() {
   const a = useActive();
   const d = useData();
-  const now = useNow(!!a);
   const saveError = useSaveError();
   const [finishing, setFinishing] = useState(false);
   const [won, setWon] = useState<{ key: number; ex: Exercise; records: NewRecord[] } | null>(null);
@@ -90,12 +89,12 @@ export function ActiveScreen() {
   const last = lastSetAt(a.items);
   return (
     <>
-      <Header title={<input className="title" aria-label={L('Workout name', 'Nazwa treningu')} value={a.name} onChange={(e) => setActive((x) => ({ ...x, name: e.target.value }))} />} sub={last && <small className="since" role="timer" aria-label={L('Time since last set', 'Czas od ostatniej serii')}><Icon name="clock" size={14} /><b>{clock(Math.max(0, now - last) / 1000)}</b> {L('since last set', 'od ostatniej serii')}</small>} backTo="">
+      <Header title={<input className="title" aria-label={L('Workout name', 'Nazwa treningu')} value={a.name} onChange={(e) => setActive((x) => ({ ...x, name: e.target.value }))} />} sub={last && <small className="since" role="timer" aria-label={L('Time since last set', 'Czas od ostatniej serii')}><Icon name="clock" size={14} /><b><Elapsed since={last} /></b> {L('since last set', 'od ostatniej serii')}</small>} backTo="">
         <button className="small" onClick={() => setFinishing(true)}>{L('Finish', 'Zakończ')}</button>
       </Header>
       <main>
         {saveError && <p className="alert" role="alert">{L('Could not save changes on this phone:', 'Nie udało się zapisać zmian na telefonie:')} {saveError}. {L('Free up space and do not close the app.', 'Zwolnij miejsce i nie zamykaj aplikacji.')}</p>}
-        <Stats records={records.length || undefined} items={[[clock((now - a.start) / 1000), L('time', 'czas')], [num(workoutVolume(a, d.exs), 0), L('kg volume', 'kg objętości')], [workoutSets(a), L('working sets', 'serie robocze')]]} />
+        <Stats records={records.length || undefined} items={[[<Elapsed since={a.start} />, L('time', 'czas')], [num(workoutVolume(a, d.exs), 0), L('kg volume', 'kg objętości')], [workoutSets(a), L('working sets', 'serie robocze')]]} />
         <GymPicker value={a.gymId} onChange={(gymId) => {
           setActive((x) => ({ ...x, gymId, items: refill(x.items, gymId, d) }));
           patchSettings({ lastGymId: gymId });
