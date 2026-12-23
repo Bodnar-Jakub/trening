@@ -19,7 +19,9 @@ What the app does and why: `docs/superpowers/specs/2026-12-22-tracker-treningow-
 - The catalogue includes exercises from the science-based lifting (SBL) community.
 - New exercises start with 2 sets, in workouts and in plans.
 - English by default, Polish in Settings. Dark by default, light in Settings.
-- The look is "Big + Float", picked by the user from samples: black, large set numbers, floating bottom bar. Red accent, carbon-fibre only on records and the workout in progress; 6 colour sets are selectable in Settings.
+- The look is "Big + Float", picked by the user from samples: black, large set numbers, floating bottom bar. Red accent, carbon-fibre only on records; 6 colour sets are selectable in Settings.
+- Only a completed set has a filled tick and row; the current set is outlined. The user found the tick unclear when both were filled.
+- Resume sits in the bottom bar on every tab, including Workout.
 - Every exercise has its own drawn icon (`src/figures.ts`).
 - Personal records are celebrated during the workout, as in Hevy.
 - Asked to shrink the code, the user chose to keep every feature.

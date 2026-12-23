@@ -45,7 +45,7 @@ function App() {
         : <StartScreen />}
       {!focus && (
         <nav className="tabs">
-          {active && page !== '' && <ActiveBar />}
+          {active && <ActiveBar />}
           <div style={{ '--at': tabs().findIndex(([p]) => p === page) } as CSSProperties} data-none={!tabs().some(([p]) => p === page) || undefined}>{tabs().map(([p, label, icon]) => <a key={p} href={`#/${p}`} aria-current={page === p ? 'page' : undefined}><Icon name={icon} /><span>{label}</span></a>)}</div>
         </nav>
       )}

@@ -33,7 +33,6 @@ export function StartScreen() {
       </Header>
       <main className="enter">
         <BackupNudge />
-        {active && <button className="resume carbon" onClick={() => go('active')}><span><b>{active.name || L('Workout', 'Trening')}</b><small>{L('Workout in progress', 'Trening w toku')}</small></span><span>{L('Resume', 'Wróć')}</span></button>}
         <WeekCard />
         <h2 className="section">{L('Where are you training today?', 'Gdzie dziś ćwiczysz?')}</h2>
         <GymPicker value={gymId} onChange={(id) => patchSettings({ lastGymId: id })} />

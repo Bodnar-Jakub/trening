@@ -166,7 +166,12 @@ function ItemCard({ item, ex, prev, mode, gymId, group, current, medals, first, 
                 </select>
               )}
               {mode === 'live' && (
-                <button className="tick" aria-pressed={s.done} aria-label={`${L('Complete set', 'Zatwierdź serię')} ${no}`} disabled={!s.done && !valid} onClick={() => {
+                <button className="tick" aria-pressed={s.done} aria-label={`${L('Complete set', 'Zatwierdź serię')} ${no}`} onClick={(e) => {
+                  // Brakuje liczby: zamiast milczeć, przycisk przenosi do pustego pola.
+                  if (!s.done && !valid) {
+                    const fields = [...e.currentTarget.parentElement!.querySelectorAll<HTMLInputElement>('input.num')];
+                    return fields.at(s.kg === undefined && ['weight_reps', 'bw_assisted'].includes(ex.measure) ? 0 : -1)!.focus();
+                  }
                   patch((it) => toggleDone(it, s.id, ex));
                   onTouch(s.id);
                   if (!s.done) onDone();
