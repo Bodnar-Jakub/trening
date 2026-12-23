@@ -6,7 +6,7 @@ import { fold } from '../lib/format';
 import { useActive, useData } from '../store';
 import { EQUIPMENT, MEASURES, MUSCLES, uid, type Equipment, type Exercise, type Measure, type Muscle } from '../types';
 import { Figure } from './Figure';
-import { Empty, Field, Icon, Sheet, Toggle } from './kit';
+import { Empty, Field, Icon, Options, Sheet, Toggle } from './kit';
 
 type Entry<K extends string> = [K, string];
 const entries = <K extends string>(o: Record<K, string>) => Object.entries(o) as Entry<K>[];
@@ -14,7 +14,7 @@ const entries = <K extends string>(o: Record<K, string>) => Object.entries(o) as
 export const MuscleSelect = ({ value, onChange, empty, label }: { value: Muscle | ''; onChange: (m: Muscle | '') => void; empty: string; label: string }) => (
   <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as Muscle | '')}>
     <option value="">{empty}</option>
-    {entries(MUSCLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+    <Options of={MUSCLES} />
   </select>
 );
 
@@ -51,7 +51,7 @@ export function ExerciseList({ onPick, selected, showHidden = false }: { onPick:
           <MuscleSelect label={L('Muscle', 'Partia')} value={muscle} onChange={setMuscle} empty={L('Muscle', 'Partia')} />
           <select aria-label={L('Equipment', 'Sprzęt')} value={eq} onChange={(e) => setEq(e.target.value as Equipment | '')}>
             <option value="">{L('Equipment', 'Sprzęt')}</option>
-            {entries(EQUIPMENT).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            <Options of={EQUIPMENT} />
           </select>
           <select aria-label={L('Type', 'Rodzaj')} value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
             <option value="">{L('Type', 'Rodzaj')}</option><option value="sbl">SBL</option><option value="custom">{L('Custom', 'Własne')}</option>
@@ -121,15 +121,15 @@ export function ExerciseForm({ exercise, onClose, onSaved }: { exercise?: Exerci
             <select value={e.equipment} onChange={(x) => {
               const equipment = x.target.value as Equipment;
               patch({ equipment, ...(!touched && { gymSpecific: defaultGymSpecific(equipment) }) });
-            }}>{entries(EQUIPMENT).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+            }}><Options of={EQUIPMENT} /></select>
           </Field>
           <Field label={L('Primary muscle', 'Partia główna')}>
             <select value={e.primary} onChange={(x) => patch({ primary: x.target.value as Muscle, secondary: e.secondary.filter((m) => m !== x.target.value) })}>
-              {entries(MUSCLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              <Options of={MUSCLES} />
             </select>
           </Field>
           <Field label={L('What you log', 'Zapisywany wynik')}>
-            <select value={e.measure} onChange={(x) => patch({ measure: x.target.value as Measure })}>{entries(MEASURES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+            <select value={e.measure} onChange={(x) => patch({ measure: x.target.value as Measure })}><Options of={MEASURES} /></select>
           </Field>
           <details className="more"><summary>{L('Secondary muscles', 'Partie pomocnicze')} ({e.secondary.length})</summary>
             <p className="hint">{L('These count as half a set. Select them only for heavy compound lifts.', 'Liczą się za pół serii. Zaznaczaj je tylko w ciężkich ćwiczeniach złożonych.')}</p>

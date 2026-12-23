@@ -1,8 +1,8 @@
 import { L } from '../lib/i18n';
-import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type PointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { parseNum } from '../lib/calc';
-import { plain } from '../lib/format';
+import { plain, word } from '../lib/format';
 import { back } from '../router';
 
 const PATHS = {
@@ -22,10 +22,15 @@ export const Icon = ({ name, size = 22 }: { name: keyof typeof PATHS; size?: num
   </svg>
 );
 
+type IconName = Parameters<typeof Icon>[0]['name'];
+export const IconButton = ({ label, icon, size, className = '', ...rest }: { label: string; icon: IconName; size?: number } & ButtonHTMLAttributes<HTMLButtonElement>) => (
+  <button className={`icon ${className}`} aria-label={label} {...rest}><Icon name={icon} size={size} /></button>
+);
+
 export const Header = ({ title, sub, backTo, children }: { title: ReactNode; sub?: ReactNode; backTo?: string; children?: ReactNode }) => (
   <header className="top weave">
-    {backTo !== undefined && <button className="icon" aria-label={L('Back', 'Wstecz')} onClick={() => back(backTo)}><Icon name="back" /></button>}
-    <div className="heading"><h1>{title}</h1>{sub}</div>
+    {backTo !== undefined && <IconButton label={L('Back', 'Wstecz')} icon="back" onClick={() => back(backTo)} />}
+    <div className="heading"><h1>{title}</h1>{typeof sub === 'string' ? <small className="sub">{sub}</small> : sub}</div>
     {children}
   </header>
 );
@@ -45,7 +50,7 @@ export function Sheet({ title, onClose, children, tall }: { title: string; onClo
       <div className="sheet-in">
         <div className="sheet-head">
           <h2 id={id}>{title}</h2>
-          <button className="icon" aria-label={L('Close', 'Zamknij')} onClick={onClose}><Icon name="close" /></button>
+          <IconButton label={L('Close', 'Zamknij')} icon="close" onClick={onClose} />
         </div>
         {children}
       </div>
@@ -77,14 +82,19 @@ export function NumInput({ value, onChange, label, placeholder, decimal = true }
   );
 }
 
-/** Pasek z cofnięciem ostatniego usunięcia; sam znika po kilku sekundach. */
-export function UndoBar({ text, onUndo, onClose }: { text: string; onUndo: () => void; onClose: () => void }) {
+/** Wywołuje onClose po podanym czasie od pokazania. */
+export function useExpiry(onClose: () => void, ms: number) {
   const close = useRef(onClose);
   close.current = onClose;
   useEffect(() => {
-    const t = setTimeout(() => close.current(), 6000);
+    const t = setTimeout(() => close.current(), ms);
     return () => clearTimeout(t);
   }, []);
+}
+
+/** Pasek z cofnięciem ostatniego usunięcia; sam znika po kilku sekundach. */
+export function UndoBar({ text, onUndo, onClose }: { text: string; onUndo: () => void; onClose: () => void }) {
+  useExpiry(onClose, 6000);
   return createPortal(
     <div className="undo carbon" role="status"><span>{text}</span><button onClick={() => { onUndo(); onClose(); }}>{L('Undo', 'Cofnij')}</button></div>,
     document.body,
@@ -157,6 +167,17 @@ export function Chips<T extends string>({ value, options, onChange, label }: { v
 export const Field = ({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) => (
   <label className="field"><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>
 );
+export const NumField = ({ text, ...input }: { text: string } & Parameters<typeof NumInput>[0]) => <div className="field"><span>{text}</span><NumInput {...input} /></div>;
+export const Options = ({ of }: { of: Record<string, string> }) => Object.entries(of).map(([k, v]) => <option key={k} value={k}>{v}</option>);
+/** Rząd liczb z podpisami; `records` dokłada złoty puchar. */
+export const Stats = ({ items, records, className = '' }: { items: [ReactNode, string][]; records?: number; className?: string }) => (
+  <div className={`stats ${records === undefined ? '' : 'four'} ${className}`}>
+    {items.map(([value, label]) => <div key={label}><b>{value}</b><small>{label}</small></div>)}
+    {records !== undefined && <div className="gold"><b><Icon name="trophy" size={18} />{records}</b><small>{word(records, 'record')}</small></div>}
+  </div>
+);
+/** Ekran czegoś, co zostało usunięte. */
+export const Missing = ({ title, text, backTo, children }: { title: string; text: string; backTo: string; children?: ReactNode }) => <><Header title={title} backTo={backTo} /><Empty title={text}>{children}</Empty></>;
 export const Toggle = ({ label, hint, value, onChange }: { label: string; hint?: string; value: boolean; onChange: (v: boolean) => void }) => (
   <label className="toggle">
     <span>{label}{hint && <small>{hint}</small>}</span>

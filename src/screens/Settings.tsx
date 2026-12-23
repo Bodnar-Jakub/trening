@@ -2,14 +2,14 @@ import { L } from '../lib/i18n';
 import { useEffect, useMemo, useState } from 'react';
 import { db, patchSettings } from '../db';
 import { parseNum } from '../lib/calc';
-import { fullDate, num, plain, plural } from '../lib/format';
+import { count, fullDate, num, plain } from '../lib/format';
 import { makeBackup, parseBackup, restoreBackup } from '../lib/backup';
 import { autoMatch, buildImport, guessNew, importKey, parseHevy, type HevyData } from '../lib/hevy';
 import { go } from '../router';
 import { useActive, useData } from '../store';
 import { DEFAULT_PLATES, uid, type Color, type Exercise, type Gym, type Muscle } from '../types';
 import { MuscleSelect } from '../ui/ExercisePicker';
-import { Chips, Field, Header, Icon, NumInput, Sheet } from '../ui/kit';
+import { Chips, Field, Header, Icon, IconButton, NumField, NumInput, Sheet } from '../ui/kit';
 
 export function GymSheet({ gym, onClose, onSaved }: { gym?: Gym; onClose: () => void; onSaved?: (id: string) => void }) {
   const { gyms, workouts } = useData();
@@ -24,7 +24,7 @@ export function GymSheet({ gym, onClose, onSaved }: { gym?: Gym; onClose: () => 
   return (
     <Sheet title={gym ? L('Gym', 'Siłownia') : L('New gym', 'Nowa siłownia')} onClose={onClose}>
       <Field label={L('Name', 'Nazwa')} hint={clash ? L('A gym with this name already exists.', 'Siłownia o tej nazwie już istnieje.') : undefined}><input value={name} placeholder={L('e.g. Gym near work', 'np. Siłownia przy pracy')} onChange={(e) => setName(e.target.value)} /></Field>
-      <div className="field"><span>{L('Bar (kg)', 'Gryf (kg)')}</span><NumInput label={L('Bar', 'Gryf')} value={bar} onChange={setBar} /></div>
+      <NumField text={L('Bar (kg)', 'Gryf (kg)')} label={L('Bar', 'Gryf')} value={bar} onChange={setBar} />
       <Field label={L('Plates (kg)', 'Talerze (kg)')} hint={bad ? L('Enter only numbers separated by semicolons.', 'Wpisz same liczby oddzielone średnikami.') : L('Separate with semicolons. Used by the plate calculator.', 'Oddziel średnikami. Służą do kalkulatora talerzy.')}><input value={plates} onChange={(e) => setPlates(e.target.value)} /></Field>
       <button className="primary" disabled={!name.trim() || clash || bad || bar === undefined} onClick={async () => {
         const id = gym?.id ?? uid();
@@ -77,7 +77,7 @@ export function BackupNudge() {
   if (!since || !fresh || Date.now() - since < 14 * DAY) return null;
   return (
     <div className="nudge">
-      <p><b>{plural(fresh, 'workout', 'workouts', 'trening', 'treningi', 'treningów')} {L('not backed up.', 'bez kopii zapasowej.')}</b> {L('Your data is only on this phone.', 'Dane są tylko na tym telefonie.')}</p>
+      <p><b>{count(fresh, 'workout')} {L('not backed up.', 'bez kopii zapasowej.')}</b> {L('Your data is only on this phone.', 'Dane są tylko na tym telefonie.')}</p>
       <button className="small" onClick={saveBackup}>{L('Back up', 'Zapisz kopię')}</button>
     </div>
   );
@@ -150,7 +150,7 @@ export function SettingsScreen() {
               <div key={i} className="step">
                 {s.pct === 0 ? <span>{L('empty bar', 'pusty gryf')}</span> : <NumInput label={`${L('Set', 'Seria')} ${i + 1}, ${L('percent', 'procent')}`} decimal={false} value={s.pct} onChange={(v) => v && v < 100 && steps(i, { pct: v })} />}
                 <NumInput label={`${L('Set', 'Seria')} ${i + 1}, ${L('reps', 'powtórzenia')}`} decimal={false} value={s.reps} onChange={(v) => v && steps(i, { reps: v })} />
-                <button className="icon" aria-label={`${L('Delete set', 'Usuń serię')} ${i + 1}`} onClick={() => patchSettings({ warmup: settings.warmup.filter((_, k) => k !== i) })}><Icon name="close" size={18} /></button>
+                <IconButton label={`${L('Delete set', 'Usuń serię')} ${i + 1}`} icon="close" size={18} onClick={() => patchSettings({ warmup: settings.warmup.filter((_, k) => k !== i) })} />
               </div>
             ))}
           </div>
@@ -158,7 +158,7 @@ export function SettingsScreen() {
         </section>
         <section className="card">
           <h2>{L('Data', 'Dane')}</h2>
-          <p className="hint">{plural(d.workouts.length, 'workout', 'workouts', 'trening', 'treningi', 'treningów')} {L('on this phone.', 'na tym telefonie.')} {settings.lastBackup ? `${L('Last backup:', 'Ostatnia kopia:')} ${fullDate(settings.lastBackup)}.` : L('You have no backup yet.', 'Nie masz jeszcze kopii zapasowej.')}{persisted === false && L(' The browser may delete your data when space runs low. Add the app to your home screen.', ' Przeglądarka może usunąć dane, gdy zabraknie miejsca. Dodaj aplikację do ekranu głównego.')}</p>
+          <p className="hint">{count(d.workouts.length, 'workout')} {L('on this phone.', 'na tym telefonie.')} {settings.lastBackup ? `${L('Last backup:', 'Ostatnia kopia:')} ${fullDate(settings.lastBackup)}.` : L('You have no backup yet.', 'Nie masz jeszcze kopii zapasowej.')}{persisted === false && L(' The browser may delete your data when space runs low. Add the app to your home screen.', ' Przeglądarka może usunąć dane, gdy zabraknie miejsca. Dodaj aplikację do ekranu głównego.')}</p>
           {error && <p className="alert" role="alert">{error}</p>}
           {note && <p className="ok" role="status">{note}</p>}
           <button className="primary" onClick={async () => { setError(''); try { if (await saveBackup()) setNote(L('Backup ready.', 'Kopia zapasowa gotowa.')); } catch (e) { setError((e as Error).message); } }}>{L('Save backup', 'Zapisz kopię zapasową')}</button>
@@ -166,7 +166,7 @@ export function SettingsScreen() {
             setError(''); setNote('');
             try {
               const b = parseBackup(t);
-              if (!confirm(`${L('Backup from', 'Kopia z')} ${fullDate(b.exportedAt)}: ${plural(b.workouts.length, 'workout', 'workouts', 'trening', 'treningi', 'treningów')}. ${L('It will replace all current data. Restore?', 'Zastąpi wszystkie obecne dane. Przywrócić?')}`)) return;
+              if (!confirm(`${L('Backup from', 'Kopia z')} ${fullDate(b.exportedAt)}: ${count(b.workouts.length, 'workout')}. ${L('It will replace all current data. Restore?', 'Zastąpi wszystkie obecne dane. Przywrócić?')}`)) return;
               await restoreBackup(b);
               location.reload();
             } catch (e) { setError((e as Error).message); }
@@ -211,6 +211,7 @@ export function ImportScreen() {
     };
   }, [data, d.exercises, existing]);
   const ready = info && info.fresh > 0 && info.unknown.every((n) => { const c = choice[n]; return c && ('to' in c ? c.to : c.muscle); });
+  const gymOptions = <><option value="">{L('No gym', 'Bez siłowni')}</option>{d.gyms.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</>;
   const run = async () => {
     setBusy(true);
     try {
@@ -230,7 +231,7 @@ export function ImportScreen() {
         await db.exercises.bulkPut(created);
         await db.workouts.bulkPut(rows);
       });
-      setResult(`${L('Imported', 'Wczytano')} ${plural(rows.length, 'workout', 'workouts', 'trening', 'treningi', 'treningów')}.`);
+      setResult(`${L('Imported', 'Wczytano')} ${count(rows.length, 'workout')}.`);
       setData(undefined);
     } catch (e) { setError((e as Error).message); }
     setBusy(false);
@@ -251,7 +252,7 @@ export function ImportScreen() {
         {data && info && (
           <>
             <section className="card">
-              <h2>{plural(data.workouts.length, 'workout', 'workouts', 'trening', 'treningi', 'treningów')}</h2>
+              <h2>{count(data.workouts.length, 'workout')}</h2>
               <p>{fullDate(data.workouts[0].start)} – {fullDate(data.workouts.at(-1)!.start)}</p>
               {info.fresh < data.workouts.length && <p className="hint">{info.fresh ? L(`Already in the app and will be skipped: ${data.workouts.length - info.fresh}.`, `Są już w aplikacji i zostaną pominięte: ${data.workouts.length - info.fresh}.`) : L('All of them are already in the app.', 'Wszystkie są już w aplikacji.')}</p>}
               {Object.keys(data.skipped).length > 0 && <p className="hint">{L('Skipped cardio sets and sets without reps:', 'Pominięte serie cardio i bez powtórzeń:')} {Object.entries(data.skipped).map(([n, c]) => `${n} (${c})`).join(', ')}.</p>}
@@ -259,12 +260,12 @@ export function ImportScreen() {
             <section className="card">
               <h2>{L('Gym', 'Siłownia')}</h2>
               <p className="hint">{L('Hevy does not record it. Pick the one you train at most. You can correct individual workouts later in History.', 'Hevy jej nie zapisuje. Wybierz tę, na której ćwiczysz najczęściej. Pojedyncze treningi poprawisz później w historii.')}</p>
-              <select aria-label={L('Gym for all workouts', 'Siłownia dla wszystkich')} value={gym} onChange={(e) => setGym(e.target.value)}><option value="">{L('No gym', 'Bez siłowni')}</option>{d.gyms.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select>
+              <select aria-label={L('Gym for all workouts', 'Siłownia dla wszystkich')} value={gym} onChange={(e) => setGym(e.target.value)}>{gymOptions}</select>
               {!d.gyms.length && <p className="hint">{L('Add your gyms in Settings first if you want to assign them.', 'Najpierw dodaj siłownie w ustawieniach, jeśli chcesz je przypisać.')}</p>}
               {d.gyms.length > 0 && <details className="more"><summary>{L('Different gym for specific workout names', 'Inna siłownia dla wybranych nazw treningu')}</summary>
                 {info.titles.map(([t, n]) => (
                   <Field key={t} label={`${t} (${n})`}><select value={byTitle[t] ?? '='} onChange={(e) => setByTitle((x) => { const y = { ...x }; if (e.target.value === '=') delete y[t]; else y[t] = e.target.value; return y; })}>
-                    <option value="=">{L('Same as above', 'Jak wyżej')}</option><option value="">{L('No gym', 'Bez siłowni')}</option>{d.gyms.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+                    <option value="=">{L('Same as above', 'Jak wyżej')}</option>{gymOptions}
                   </select></Field>
                 ))}
               </details>}
@@ -276,7 +277,7 @@ export function ImportScreen() {
                 {info.unknown.map((n) => {
                   const c = choice[n] ?? { muscle: '' };
                   return (
-                    <div key={n} className="field"><span>{n} <small>({plural(info.names.get(n)!.sets, 'set', 'sets', 'seria', 'serie', 'serii')})</small></span>
+                    <div key={n} className="field"><span>{n} <small>({count(info.names.get(n)!.sets, 'set')})</small></span>
                       <select aria-label={`${n}: ${L('assignment', 'przypisanie')}`} value={'to' in c ? c.to : ''} onChange={(e) => setChoice((x) => ({ ...x, [n]: e.target.value ? { to: e.target.value } : { muscle: '' } }))}>
                         <option value="">{L('Create custom exercise', 'Utwórz własne ćwiczenie')}</option>{d.exercises.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
                       </select>
@@ -286,7 +287,7 @@ export function ImportScreen() {
                 })}
               </section>
             )}
-            <button className="primary" disabled={!ready || busy} onClick={run}>{L('Import', 'Wczytaj')} {plural(info.fresh, 'workout', 'workouts', 'trening', 'treningi', 'treningów')}</button>
+            <button className="primary" disabled={!ready || busy} onClick={run}>{L('Import', 'Wczytaj')} {count(info.fresh, 'workout')}</button>
             <button className="secondary" onClick={() => setData(undefined)}>{L('Cancel', 'Anuluj')}</button>
           </>
         )}

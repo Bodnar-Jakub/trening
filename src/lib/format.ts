@@ -21,13 +21,24 @@ export function duration(ms: number) {
   return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
 }
 
-/** Liczba z odmienionym słowem: dwie formy angielskie, trzy polskie. */
-export function plural(n: number, enOne: string, enMany: string, one: string, few: string, many: string) {
-  if (getLang() === 'en') return `${num(n)} ${n === 1 ? enOne : enMany}`;
+type Forms = [enOne: string, enMany: string, one: string, few: string, many: string];
+const UNITS = {
+  workout: ['workout', 'workouts', 'trening', 'treningi', 'treningów'],
+  set: ['set', 'sets', 'seria', 'serie', 'serii'],
+  exercise: ['exercise', 'exercises', 'ćwiczenie', 'ćwiczenia', 'ćwiczeń'],
+  record: ['record', 'records', 'rekord', 'rekordy', 'rekordów'],
+  newRecord: ['new record', 'new records', 'nowy rekord', 'nowe rekordy', 'nowych rekordów'],
+} satisfies Record<string, Forms>;
+
+/** Samo odmienione słowo: dwie formy angielskie, trzy polskie. */
+function inflect(n: number, [enOne, enMany, one, few, many]: Forms) {
+  if (getLang() === 'en') return n === 1 ? enOne : enMany;
   const d = n % 10, h = n % 100;
-  const w = !Number.isInteger(n) ? few : n === 1 ? one : d >= 2 && d <= 4 && (h < 12 || h > 14) ? few : many;
-  return `${num(n)} ${w}`;
+  return !Number.isInteger(n) ? few : n === 1 ? one : d >= 2 && d <= 4 && (h < 12 || h > 14) ? few : many;
 }
+export const plural = (n: number, ...forms: Forms) => `${num(n)} ${inflect(n, forms)}`;
+export const word = (n: number, unit: keyof typeof UNITS) => inflect(n, UNITS[unit]);
+export const count = (n: number, unit: keyof typeof UNITS) => `${num(n)} ${word(n, unit)}`;
 
 export function setText(s: Pick<SetRow, 'kg' | 'reps' | 'sec'>, m: Measure) {
   if (m === 'time') return clock(s.sec ?? 0) + (s.kg ? ` (${num(s.kg)} kg)` : '');

@@ -3,14 +3,14 @@ import { useState, type CSSProperties } from 'react';
 import { begin } from '../actions';
 import { db, patchSettings } from '../db';
 import { weekStart } from '../lib/calc';
-import { duration, plural, setText, shortDate } from '../lib/format';
+import { count, duration, plural, setText, shortDate } from '../lib/format';
 import { prevSets } from '../lib/history';
 import { nextPlan, usualTime, weekStreak } from '../lib/stats';
 import { go } from '../router';
 import { useActive, useData } from '../store';
 import { uid, type Plan } from '../types';
 import { Figure, Figures } from '../ui/Figure';
-import { Empty, Header, Icon, Sheet } from '../ui/kit';
+import { Empty, Header, Icon, IconButton, Sheet } from '../ui/kit';
 import { BackupNudge } from './Settings';
 import { GymPicker } from './Workout';
 
@@ -28,7 +28,7 @@ export function StartScreen() {
   const last = d.workouts[0];
   return (
     <>
-      <Header title={L('Workout', 'Trening')} sub={<small className="sub">{new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' })}</small>}>
+      <Header title={L('Workout', 'Trening')} sub={new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' })}>
         <a className="icon" href="#/settings" aria-label={L('Settings', 'Ustawienia')}><Icon name="gear" /></a>
       </Header>
       <main className="enter">
@@ -111,15 +111,15 @@ function PlanCard({ plan: p, gymId, next, main, onStart, onMenu }: { plan: Plan;
       {next && <span className="badge">{L('Next up', 'Teraz kolej na')}</span>}
       <div className="item-head">
         <div><b>{p.name}</b><small>{last ? `${L('Last done', 'Ostatnio')} ${shortDate(last.start)}${last.gymId ? `, ${d.gymName(last.gymId)}` : ''}` : L('Not done yet', 'Jeszcze niewykonany')}</small></div>
-        <button className="icon" aria-label={`${L('Edit', 'Edytuj')} ${p.name}`} onClick={() => go(`plan/${p.id}`)}><Icon name="edit" size={20} /></button>
-        <button className="icon" aria-label={`${L('Plan options:', 'Opcje planu')} ${p.name}`} onClick={onMenu}><Icon name="more" /></button>
+        <IconButton label={`${L('Edit', 'Edytuj')} ${p.name}`} icon="edit" size={20} onClick={() => go(`plan/${p.id}`)} />
+        <IconButton label={`${L('Plan options:', 'Opcje planu')} ${p.name}`} icon="more" onClick={onMenu} />
       </div>
       {items.length ? (
         <button className="peek" aria-expanded={open} aria-label={`${L('Exercises in', 'Ćwiczenia w planie')} ${p.name}`} onClick={() => setOpen(!open)}>
           {!open && <><Figures exs={items.map((x) => x.ex)} /><span className="names">{items.map(({ i, ex }) => `${i.sets.length} × ${ex?.name ?? '?'}`).join(', ')}</span></>}
           <span className="meta">
-            <span><Icon name="list" size={16} />{plural(items.length, 'exercise', 'exercises', 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')}</span>
-            <span><Icon name="check" size={16} />{plural(sets, 'set', 'sets', 'seria', 'serie', 'serii')}</span>
+            <span><Icon name="list" size={16} />{count(items.length, 'exercise')}</span>
+            <span><Icon name="check" size={16} />{count(sets, 'set')}</span>
             {usual && <span><Icon name="clock" size={16} />~{duration(usual)}</span>}
             <Icon name="down" size={18} />
           </span>
@@ -129,7 +129,7 @@ function PlanCard({ plan: p, gymId, next, main, onStart, onMenu }: { plan: Plan;
         <ul className="inside">{items.map(({ i, ex }) => {
           const prev = ex && prevSets(ex, gymId, d.workouts);
           const work = prev?.sameGym ? prev.sets.find((s) => s.type !== 'warmup') : undefined;
-          return <li key={i.id}>{ex && <Figure ex={ex} size={42} />}<span><b>{ex?.name ?? '?'}</b><small>{plural(i.sets.length, 'set', 'sets', 'seria', 'serie', 'serii')}{work && ex ? ` · ${L('last', 'ostatnio')} ${setText(work, ex.measure)}` : ''}</small></span></li>;
+          return <li key={i.id}>{ex && <Figure ex={ex} size={42} />}<span><b>{ex?.name ?? '?'}</b><small>{count(i.sets.length, 'set')}{work && ex ? ` · ${L('last', 'ostatnio')} ${setText(work, ex.measure)}` : ''}</small></span></li>;
         })}</ul>
       )}
       <button className={main ? 'primary' : 'secondary'} onClick={onStart}><Icon name="play" size={18} />{L('Start', 'Zacznij')}</button>

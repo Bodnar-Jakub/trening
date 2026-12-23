@@ -1,7 +1,7 @@
 import { L } from '../lib/i18n';
 import { useMemo, useState } from 'react';
 import { addWeeks, weekStart } from '../lib/calc';
-import { clock, date, duration, fullDate, num, plural, setText, shortDate } from '../lib/format';
+import { clock, count, date, duration, fullDate, num, plural, setText, shortDate, word } from '../lib/format';
 import { bestRecords, exerciseSeries, KINDS, kindsFor, muscleSets, recordHistory, recordValue, weekly, type Kind } from '../lib/stats';
 import { go } from '../router';
 import { useActive, useData } from '../store';
@@ -9,8 +9,8 @@ import { MUSCLES, type Exercise, type Muscle } from '../types';
 import { Columns, LineChart, type Series } from '../ui/Charts';
 import { ExerciseForm, ExerciseList, exerciseMeta } from '../ui/ExercisePicker';
 import { Figure } from '../ui/Figure';
-import { Chips, Empty, Header, Icon } from '../ui/kit';
-import { addToActive } from './Workout';
+import { Chips, Empty, Header, Icon, IconButton, Missing, Stats } from '../ui/kit';
+import { GymFilter, addToActive } from './Workout';
 
 type Range = '3m' | '1y' | 'all';
 const ranges = (): [Range, string][] => [['3m', L('3 months', '3 miesiące')], ['1y', L('Year', 'Rok')], ['all', L('All time', 'Całość')]];
@@ -56,21 +56,17 @@ export function ProgressScreen() {
   if (!workouts.length) return <><Header title={L('Progress', 'Postępy')} /><main><Empty title={L('Nothing to show yet', 'Jeszcze nie ma czego pokazać')}>{L('Finish your first workout or import your Hevy history in Settings.', 'Zakończ pierwszy trening albo wczytaj historię z Hevy w ustawieniach.')}</Empty></main></>;
   return (
     <>
-      <Header title={L('Progress', 'Postępy')} sub={<small className="sub">{L('Since', 'Od')} {fullDate(first)}</small>} />
+      <Header title={L('Progress', 'Postępy')} sub={`${L('Since', 'Od')} ${fullDate(first)}`} />
       <main className="enter">
         <Chips label={L('Range', 'Zakres')} value={range} onChange={setRange} options={ranges()} />
         {gyms.length > 1 && (
-          <select aria-label={L('Gym', 'Siłownia')} value={gym} onChange={(e) => setGym(e.target.value)}>
-            <option value="">{L('All gyms', 'Wszystkie siłownie')}</option>
-            {gyms.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-            <option value={NONE}>{L('No gym', 'Bez siłowni')}</option>
-          </select>
+          <GymFilter value={gym} onChange={setGym} />
         )}
-        <section className="card stats">
-          <div><b>{ranged.length}</b><small>{plural(ranged.length, 'workout', 'workouts', 'trening', 'treningi', 'treningów').replace(/^\S+ /, '')}</small></div>
-          <div><b>{duration(ranged.reduce((n, w) => n + w.end - w.start, 0))}</b><small>{L('time', 'czas')}</small></div>
-          <div><b>{num(weeks.reduce((n, w) => n + w.volume, 0) / 1000, 1)} t</b><small>{L('volume', 'objętość')}</small></div>
-        </section>
+        <Stats className="card" items={[
+          [ranged.length, word(ranged.length, 'workout')],
+          [duration(ranged.reduce((n, w) => n + w.end - w.start, 0)), L('time', 'czas')],
+          [`${num(weeks.reduce((n, w) => n + w.volume, 0) / 1000, 1)} t`, L('volume', 'objętość')],
+        ]} />
         <section className="card">
           <h2>{L('Records', 'Rekordy')}</h2>
           <p className="total gold"><Icon name="trophy" size={30} /><b>{won.length}</b><small>{plural(won.length, 'record in this range', 'records in this range', 'rekord w tym zakresie', 'rekordy w tym zakresie', 'rekordów w tym zakresie').replace(/^\S+ /, '')}</small></p>
@@ -82,8 +78,8 @@ export function ProgressScreen() {
         </section>
         <section className="card">
           <h2>{L('Workouts per week', 'Treningi w tygodniu')}</h2>
-          <p className="hint">{plural(total, 'workout', 'workouts', 'trening', 'treningi', 'treningów')}, {L('average', 'średnio')} {num(total / weeks.length, 1)} {L('per week', 'na tydzień')}</p>
-          <Columns label={L('Number of workouts per week', 'Liczba treningów w tygodniu')} data={weeks.map((w) => ({ t: w.week, value: w.count }))} fmt={(v) => plural(v, 'workout', 'workouts', 'trening', 'treningi', 'treningów')} fmtT={shortDate} />
+          <p className="hint">{count(total, 'workout')}, {L('average', 'średnio')} {num(total / weeks.length, 1)} {L('per week', 'na tydzień')}</p>
+          <Columns label={L('Number of workouts per week', 'Liczba treningów w tygodniu')} data={weeks.map((w) => ({ t: w.week, value: w.count }))} fmt={(v) => count(v, 'workout')} fmtT={shortDate} />
         </section>
         <section className="card">
           <h2>{L('Volume per week', 'Objętość w tygodniu')}</h2>
@@ -93,9 +89,9 @@ export function ProgressScreen() {
         <section className="card">
           <h2>{L('Sets per muscle', 'Serie na partię mięśni')}</h2>
           <div className="cal-head">
-            <button className="icon" aria-label={L('Previous week', 'Poprzedni tydzień')} onClick={() => setWeek(addWeeks(week, -1))}><Icon name="back" /></button>
+            <IconButton label={L('Previous week', 'Poprzedni tydzień')} icon="back" onClick={() => setWeek(addWeeks(week, -1))} />
             <b>{week === thisWeek ? L('This week', 'Ten tydzień') : `${L('Week of', 'Tydzień od')} ${shortDate(week)}`}</b>
-            <button className="icon" aria-label={L('Next week', 'Następny tydzień')} disabled={week >= thisWeek} onClick={() => setWeek(addWeeks(week, 1))}><Icon name="next" /></button>
+            <IconButton label={L('Next week', 'Następny tydzień')} icon="next" disabled={week >= thisWeek} onClick={() => setWeek(addWeeks(week, 1))} />
           </div>
           {muscles.length === 0 && <p className="hint">{L('No working sets this week yet.', 'W tym tygodniu nie ma jeszcze serii roboczych.')}</p>}
           {muscles.length > 0 && (
@@ -115,11 +111,11 @@ export function ProgressScreen() {
 export function ExercisesScreen() {
   const { exercises, workouts, exs } = useData();
   const recent = [...new Set(workouts.slice(0, 20).flatMap((w) => w.items.map((i) => i.exerciseId)))].flatMap((id) => exs.get(id) ?? []).slice(0, 10);
-  const count = exercises.filter((e) => !e.hidden).length;
+  const visible = exercises.filter((e) => !e.hidden).length;
   const [creating, setCreating] = useState(false);
   return (
     <>
-      <Header title={L('Exercises', 'Ćwiczenia')} sub={<small className="sub">{plural(count, 'exercise', 'exercises', 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')}</small>}><button className="icon" aria-label={L('Custom exercise', 'Własne ćwiczenie')} onClick={() => setCreating(true)}><Icon name="plus" /></button></Header>
+      <Header title={L('Exercises', 'Ćwiczenia')} sub={count(visible, 'exercise')}><IconButton label={L('Custom exercise', 'Własne ćwiczenie')} icon="plus" onClick={() => setCreating(true)} /></Header>
       <main className="enter">
         {recent.length > 0 && (
           <section className="recent-box">
@@ -136,7 +132,7 @@ export function ExercisesScreen() {
 export function ExerciseScreen({ id }: { id: string }) {
   const { exs } = useData();
   const ex = exs.get(id);
-  return ex ? <ExerciseView key={id} ex={ex} /> : <><Header title={L('Exercise', 'Ćwiczenie')} backTo="exercises" /><Empty title={L('This exercise no longer exists', 'Tego ćwiczenia już nie ma')} /></>;
+  return ex ? <ExerciseView key={id} ex={ex} /> : <Missing title={L('Exercise', 'Ćwiczenie')} backTo="exercises" text={L('This exercise no longer exists', 'Tego ćwiczenia już nie ma')} />;
 }
 
 const COLORS = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)', 'var(--s6)', 'var(--s7)', 'var(--s8)'];
@@ -166,7 +162,7 @@ function ExerciseView({ ex }: { ex: Exercise }) {
   const shown = all || !split ? sessions : sessions.filter((w) => (w.gymId ?? NONE) === gym);
   return (
     <>
-      <Header title={ex.name} backTo="exercises"><button className="icon" aria-label={L('Exercise settings', 'Ustawienia ćwiczenia')} onClick={() => setForm(true)}><Icon name="gear" /></button></Header>
+      <Header title={ex.name} backTo="exercises"><IconButton label={L('Exercise settings', 'Ustawienia ćwiczenia')} icon="gear" onClick={() => setForm(true)} /></Header>
       <main>
         <div className="ex-lead"><Figure ex={ex} size={96} /><p className="lead">{exerciseMeta(ex)}{ex.en && ex.en !== ex.name && <small lang="en">{ex.en}</small>}</p></div>
         {active && <button className="secondary" onClick={() => { addToActive(ex, d); go('active'); }}>{L('Add to current workout', 'Dodaj do trwającego treningu')}</button>}

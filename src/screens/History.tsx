@@ -2,7 +2,7 @@ import { L, locale } from '../lib/i18n';
 import { useMemo, useRef, useState } from 'react';
 import { begin, toPlanItems } from '../actions';
 import { db } from '../db';
-import { date, duration, fold, num, plural, setMark, setText, shortDate, time } from '../lib/format';
+import { count, date, duration, fold, num, plural, setMark, setText, shortDate, time, word } from '../lib/format';
 import { setValid } from '../lib/history';
 import { newRecords, recordHistory, workoutSets, workoutVolume } from '../lib/stats';
 import { go, useGuard } from '../router';
@@ -10,8 +10,8 @@ import { useActive, useData } from '../store';
 import { uid, type Workout } from '../types';
 import { Items } from '../ui/Items';
 import { Figure, Figures } from '../ui/Figure';
-import { Empty, Field, Header, Icon, NumInput, TextArea } from '../ui/kit';
-import { GymPicker, Records } from './Workout';
+import { Empty, Field, Header, Icon, IconButton, Missing, NumField, Stats, TextArea } from '../ui/kit';
+import { GymFilter, GymPicker, Records } from './Workout';
 
 const monthKey = (t: number) => { const d = new Date(t); return d.getFullYear() * 12 + d.getMonth(); };
 const monthName = (k: number) => new Date(Math.floor(k / 12), k % 12, 1).toLocaleDateString(locale(), { month: 'long', year: 'numeric' });
@@ -48,17 +48,17 @@ export function HistoryScreen() {
   const show = (m: number) => { if (m > now) return; back.current = m < month; setDay(''); setMonth(m); };
   return (
     <>
-      <Header title={L('History', 'Historia')} sub={<small className="sub">{plural(workouts.length, 'workout', 'workouts', 'trening', 'treningi', 'treningów')}</small>}>
-        {workouts.length > 0 && <button className="icon" aria-label={q === null ? L('Search history', 'Szukaj w historii') : L('Close search', 'Zamknij szukanie')} aria-expanded={q !== null} onClick={() => setQ(q === null ? '' : null)}><Icon name={q === null ? 'search' : 'close'} /></button>}
+      <Header title={L('History', 'Historia')} sub={count(workouts.length, 'workout')}>
+        {workouts.length > 0 && <IconButton label={q === null ? L('Search history', 'Szukaj w historii') : L('Close search', 'Zamknij szukanie')} icon={q === null ? 'search' : 'close'} aria-expanded={q !== null} onClick={() => setQ(q === null ? '' : null)} />}
       </Header>
       <main className="enter">
         {q !== null && <div className="search"><Icon name="search" size={18} /><input type="search" autoFocus placeholder={L('Workout, exercise, gym or note', 'Trening, ćwiczenie, siłownia lub notatka')} aria-label={L('Search workouts', 'Szukaj treningu')} value={q} onChange={(e) => setQ(e.target.value)} /></div>}
         {!words.length && (
           <section className="card cal" onTouchStart={(e) => { touch.current = e.touches[0].clientX; }} onTouchEnd={(e) => { const dx = e.changedTouches[0].clientX - touch.current; if (Math.abs(dx) > 60) show(month + (dx < 0 ? 1 : -1)); }}>
             <div className="cal-head">
-              <button className="icon" aria-label={L('Previous month', 'Poprzedni miesiąc')} onClick={() => show(month - 1)}><Icon name="back" /></button>
+              <IconButton label={L('Previous month', 'Poprzedni miesiąc')} icon="back" onClick={() => show(month - 1)} />
               <b>{monthName(month)}</b>
-              <button className="icon" aria-label={L('Next month', 'Następny miesiąc')} disabled={month >= now} onClick={() => show(month + 1)}><Icon name="next" /></button>
+              <IconButton label={L('Next month', 'Następny miesiąc')} icon="next" disabled={month >= now} onClick={() => show(month + 1)} />
             </div>
             <div key={month} className={back.current ? 'slide back' : 'slide'}>
               <div className="cal-grid">
@@ -70,25 +70,20 @@ export function HistoryScreen() {
                   if (!ws) return <span key={n} style={style} className={n > today && month === now ? 'later' : cls}>{n}</span>;
                   if (ws.length === 1) return <a key={n} style={style} className={cls} href={`#/history/${ws[0].id}`} aria-label={`${n}, ${ws[0].name}`}>{n}</a>;
                   const key = dayKey(ws[0].start);
-                  return <button key={n} style={style} className={cls} aria-pressed={day === key} aria-label={`${n}, ${plural(ws.length, 'workout', 'workouts', 'trening', 'treningi', 'treningów')}`} onClick={() => setDay(day === key ? '' : key)}>{n}<sup>{ws.length}</sup></button>;
+                  return <button key={n} style={style} className={cls} aria-pressed={day === key} aria-label={`${n}, ${count(ws.length, 'workout')}`} onClick={() => setDay(day === key ? '' : key)}>{n}<sup>{ws.length}</sup></button>;
                 })}
               </div>
-              <div className="stats four month">
-                <div><b>{inMonth.length}</b><small>{plural(inMonth.length, 'workout', 'workouts', 'trening', 'treningi', 'treningów').replace(/^\S+ /, '')}</small></div>
-                <div><b>{duration(inMonth.reduce((n, w) => n + w.end - w.start, 0))}</b><small>{L('time', 'czas')}</small></div>
-                <div><b>{num(inMonth.reduce((n, w) => n + workoutVolume(w, exs), 0) / 1000, 1)} t</b><small>{L('volume', 'objętość')}</small></div>
-                <div className="gold"><b><Icon name="trophy" size={18} />{won}</b><small>{plural(won, 'record', 'records', 'rekord', 'rekordy', 'rekordów').replace(/^\S+ /, '')}</small></div>
-              </div>
+              <Stats className="month" records={won} items={[
+                [inMonth.length, word(inMonth.length, 'workout')],
+                [duration(inMonth.reduce((n, w) => n + w.end - w.start, 0)), L('time', 'czas')],
+                [`${num(inMonth.reduce((n, w) => n + workoutVolume(w, exs), 0) / 1000, 1)} t`, L('volume', 'objętość')],
+              ]} />
             </div>
           </section>
         )}
         <div className="bar-row">
           {gyms.length > 0 && workouts.length > 0 && (
-            <select aria-label={L('Gym', 'Siłownia')} value={gym} onChange={(e) => setGym(e.target.value)}>
-              <option value="">{L('All gyms', 'Wszystkie siłownie')}</option>
-              {gyms.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-              <option value="-">{L('No gym', 'Bez siłowni')}</option>
-            </select>
+            <GymFilter value={gym} onChange={setGym} />
           )}
           {month !== now && !words.length && <button className="chip" onClick={() => { show(now); }}><Icon name="history" size={16} />{L('Back to today', 'Wróć do dziś')}</button>}
           {day && !words.length && <button className="chip" onClick={() => setDay('')}><Icon name="close" size={16} />{shortDate(new Date(day).getTime())}</button>}
@@ -102,15 +97,15 @@ export function HistoryScreen() {
               <div className="named">
                 <span className="tile"><b>{new Date(w.start).getDate()}</b><small>{new Date(w.start).toLocaleDateString(locale(), { weekday: 'short' }).replace('.', '')}</small></span>
                 <span><b>{w.name}</b><small>{dayKey(w.start) === dayKey(Date.now()) ? `${L('Today', 'Dziś')}, ` : ''}{time(w.start)} · {gymName(w.gymId)}</small></span>
-                <button className="icon round" aria-label={`${L('Repeat', 'Powtórz')} ${w.name}`} onClick={() => begin(d, active, d.settings.lastGymId ?? w.gymId, w)}><Icon name="repeat" size={20} /></button>
+                <IconButton label={`${L('Repeat', 'Powtórz')} ${w.name}`} icon="repeat" size={20} className="round" onClick={() => begin(d, active, d.settings.lastGymId ?? w.gymId, w)} />
               </div>
               <Figures exs={w.items.map((x) => exs.get(x.exerciseId))} />
               <p>{w.items.map((x) => `${x.sets.length} × ${exs.get(x.exerciseId)?.name ?? '?'}`).join(', ')}</p>
               <div className="meta">
                 <span><Icon name="clock" size={16} />{duration(w.end - w.start)}</span>
-                <span><Icon name="check" size={16} />{plural(workoutSets(w), 'set', 'sets', 'seria', 'serie', 'serii')}</span>
+                <span><Icon name="check" size={16} />{count(workoutSets(w), 'set')}</span>
                 <span><Icon name="weight" size={16} />{num(workoutVolume(w, exs), 0)} kg</span>
-                {records.has(w.id) && <span className="gold"><Icon name="trophy" size={16} />{plural(records.get(w.id)!.length, 'record', 'records', 'rekord', 'rekordy', 'rekordów')}</span>}
+                {records.has(w.id) && <span className="gold"><Icon name="trophy" size={16} />{count(records.get(w.id)!.length, 'record')}</span>}
               </div>
             </article>
           </div>
@@ -128,18 +123,14 @@ export function SessionScreen({ id }: { id: string }) {
   const w = d.workouts.find((x) => x.id === id);
   const records = useMemo(() => (w ? newRecords(w, d.workouts, d.exs) : []), [w, d.workouts, d.exs]);
   const medals = new Set(records.map((r) => r.setId));
-  if (!w) return <><Header title={L('Workout', 'Trening')} backTo="history" /><Empty title={L('This workout no longer exists', 'Tego treningu już nie ma')} /></>;
+  if (!w) return <Missing title={L('Workout', 'Trening')} backTo="history" text={L('This workout no longer exists', 'Tego treningu już nie ma')} />;
   if (editing) return <SessionEdit w={w} onDone={() => setEditing(false)} />;
   return (
     <>
       <Header title={w.name} backTo="history"><button className="small" onClick={() => setEditing(true)}>{L('Edit', 'Edytuj')}</button></Header>
       <main>
         <p className="lead">{date(w.start)}, {time(w.start)} · {d.gymName(w.gymId)}</p>
-        <div className="stats">
-          <div><b>{duration(w.end - w.start)}</b><small>{L('time', 'czas')}</small></div>
-          <div><b>{num(workoutVolume(w, d.exs), 0)}</b><small>{L('kg volume', 'kg objętości')}</small></div>
-          <div><b>{workoutSets(w)}</b><small>{L('working sets', 'serie robocze')}</small></div>
-        </div>
+        <Stats items={[[duration(w.end - w.start), L('time', 'czas')], [num(workoutVolume(w, d.exs), 0), L('kg volume', 'kg objętości')], [workoutSets(w), L('working sets', 'serie robocze')]]} />
         {w.notes && <p className="note-text">{w.notes}</p>}
         <Records records={records} />
         {w.items.map((i) => {
@@ -204,7 +195,7 @@ function SessionEdit({ w: original, onDone }: { w: Workout; onDone: () => void }
         <Field label={L('Name', 'Nazwa')}><input value={w.name} onChange={(e) => patch({ name: e.target.value })} /></Field>
         <div className="row2">
           <Field label={L('Start', 'Początek')}><input type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} /></Field>
-          <div className="field"><span>{L('Time (min)', 'Czas (min)')}</span><NumInput label={L('Duration in minutes', 'Czas trwania w minutach')} decimal={false} value={min} onChange={setMin} /></div>
+          <NumField text={L('Time (min)', 'Czas (min)')} label={L('Duration in minutes', 'Czas trwania w minutach')} decimal={false} value={min} onChange={setMin} />
         </div>
         <GymPicker value={w.gymId} onChange={(gymId) => patch({ gymId })} />
         <TextArea label={L('Workout note', 'Notatka do treningu')} value={w.notes} onChange={(notes) => patch({ notes })} />

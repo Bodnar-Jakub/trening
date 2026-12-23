@@ -2,7 +2,7 @@ import { L } from '../lib/i18n';
 import { useMemo, useState } from 'react';
 import { finishWorkout, freshItem, refill } from '../actions';
 import { db, patchSettings } from '../db';
-import { clock, duration, num, plural } from '../lib/format';
+import { clock, count, duration, num, plural, word } from '../lib/format';
 import { lastSetAt, planDiffers } from '../lib/history';
 import { freshRecords, KINDS, newRecords, recordValue, workoutSets, workoutVolume, type NewRecord } from '../lib/stats';
 import { go, useGuard } from '../router';
@@ -11,8 +11,19 @@ import { uid, type ActiveWorkout, type Exercise, type Plan } from '../types';
 import { Figure } from '../ui/Figure';
 import { Items } from '../ui/Items';
 import { Reward } from '../ui/Reward';
-import { Chips, Empty, Field, Header, Icon, NumInput, Sheet, TextArea } from '../ui/kit';
+import { Chips, Field, Header, Icon, Missing, NumField, Sheet, Stats, TextArea } from '../ui/kit';
 import { GymSheet } from './Settings';
+
+export function GymFilter({ value, onChange }: { value: string; onChange: (id: string) => void }) {
+  const { gyms } = useData();
+  return (
+    <select aria-label={L('Gym', 'Siłownia')} value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="">{L('All gyms', 'Wszystkie siłownie')}</option>
+      {gyms.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+      <option value="-">{L('No gym', 'Bez siłowni')}</option>
+    </select>
+  );
+}
 
 export function GymPicker({ value, onChange }: { value?: string; onChange: (id: string | undefined) => void }) {
   const { gyms } = useData();
@@ -33,7 +44,7 @@ export function PlanScreen({ id }: { id: string }) {
   const { plans } = useData();
   const existing = plans.find((p) => p.id === id);
   // Formularz powstaje dopiero z wczytanym planem, bo świeżo zapisany plan dociera z bazy z opóźnieniem.
-  if (id !== 'new' && !existing) return <><Header title="Plan" backTo="" /><Empty title={L('This plan no longer exists', 'Tego planu już nie ma')} /></>;
+  if (id !== 'new' && !existing) return <Missing title="Plan" backTo="" text={L('This plan no longer exists', 'Tego planu już nie ma')} />;
   return <PlanForm existing={existing} />;
 }
 
@@ -71,7 +82,7 @@ export function ActiveScreen() {
   const [won, setWon] = useState<{ key: number; ex: Exercise; records: NewRecord[] } | null>(null);
   const records = useMemo(() => (a ? newRecords(a, d.workouts, d.exs) : []), [a?.items, a?.gymId, a?.start, d.workouts, d.exs]);
   const medals = useMemo(() => new Set(records.map((r) => r.setId)), [records]);
-  if (!a) return <><Header title={L('Workout', 'Trening')} backTo="" /><Empty title={L('No workout in progress', 'Żaden trening nie trwa')}><a href="#/">{L('Start a new one', 'Zacznij nowy')}</a></Empty></>;
+  if (!a) return <Missing title={L('Workout', 'Trening')} backTo="" text={L('No workout in progress', 'Żaden trening nie trwa')}><a href="#/">{L('Start a new one', 'Zacznij nowy')}</a></Missing>;
   const onSetDone = (ex: Exercise) => {
     const fresh = freshRecords(records, newRecords(currentActive()!, d.workouts, d.exs));
     if (fresh.length) setWon({ key: Date.now(), ex, records: fresh });
@@ -84,12 +95,7 @@ export function ActiveScreen() {
       </Header>
       <main>
         {saveError && <p className="alert" role="alert">{L('Could not save changes on this phone:', 'Nie udało się zapisać zmian na telefonie:')} {saveError}. {L('Free up space and do not close the app.', 'Zwolnij miejsce i nie zamykaj aplikacji.')}</p>}
-        <div className={records.length ? 'stats four' : 'stats'}>
-          <div><b>{clock((now - a.start) / 1000)}</b><small>{L('time', 'czas')}</small></div>
-          <div><b>{num(workoutVolume(a, d.exs), 0)}</b><small>{L('kg volume', 'kg objętości')}</small></div>
-          <div><b>{workoutSets(a)}</b><small>{L('working sets', 'serie robocze')}</small></div>
-          {records.length > 0 && <div className="gold"><b><Icon name="trophy" size={18} />{records.length}</b><small>{plural(records.length, 'record', 'records', 'rekord', 'rekordy', 'rekordów').split(' ')[1]}</small></div>}
-        </div>
+        <Stats records={records.length || undefined} items={[[clock((now - a.start) / 1000), L('time', 'czas')], [num(workoutVolume(a, d.exs), 0), L('kg volume', 'kg objętości')], [workoutSets(a), L('working sets', 'serie robocze')]]} />
         <GymPicker value={a.gymId} onChange={(gymId) => {
           setActive((x) => ({ ...x, gymId, items: refill(x.items, gymId, d) }));
           patchSettings({ lastGymId: gymId });
@@ -118,14 +124,10 @@ function FinishSheet({ a, onClose }: { a: ActiveWorkout; onClose: () => void }) 
   const records = newRecords({ ...a, end: 0, items: kept }, d.workouts, d.exs);
   return (
     <Sheet title={L('Summary', 'Podsumowanie')} onClose={onClose}>
-      <div className="stats">
-        <div><b>{duration((min ?? 0) * 60000)}</b><small>{L('time', 'czas')}</small></div>
-        <div><b>{num(workoutVolume({ ...a, items: kept }, d.exs), 0)}</b><small>{L('kg volume', 'kg objętości')}</small></div>
-        <div><b>{done}</b><small>{plural(done, 'set', 'sets', 'seria', 'serie', 'serii').split(' ')[1]}</small></div>
-      </div>
+      <Stats items={[[duration((min ?? 0) * 60000), L('time', 'czas')], [num(workoutVolume({ ...a, items: kept }, d.exs), 0), L('kg volume', 'kg objętości')], [done, word(done, 'set')]]} />
       <Records records={records} />
       {left > 0 && <p className="warn">{plural(left, 'set not marked as done will not be saved', 'sets not marked as done will not be saved', 'niezatwierdzona seria nie zostanie zapisana', 'niezatwierdzone serie nie zostaną zapisane', 'niezatwierdzonych serii nie zostanie zapisanych')}.</p>}
-      <div className="field"><span>{L('Duration (min)', 'Czas trwania (min)')}</span><NumInput label={L('Duration in minutes', 'Czas trwania w minutach')} decimal={false} value={min} onChange={setMin} /></div>
+      <NumField text={L('Duration (min)', 'Czas trwania (min)')} label={L('Duration in minutes', 'Czas trwania w minutach')} decimal={false} value={min} onChange={setMin} />
       {differs && <div className="field"><span>{L(`This workout differs from the plan “${plan.name}”`, `Trening różni się od planu „${plan.name}”`)}</span>
         <Chips label={L('Plan update', 'Aktualizacja planu')} value={update} onChange={setUpdate} options={[['no', L('Keep plan', 'Zostaw plan')], ['yes', L('Update plan', 'Zaktualizuj plan')]]} /></div>}
       <button className="primary" disabled={!min || busy} onClick={async () => {
@@ -143,7 +145,7 @@ export function Records({ records }: { records: ReturnType<typeof newRecords> })
   const ids = [...new Set(records.map((r) => r.exerciseId))];
   return (
     <div className="records carbon">
-      <h3><Icon name="trophy" size={26} /> {plural(records.length, 'new record', 'new records', 'nowy rekord', 'nowe rekordy', 'nowych rekordów')}</h3>
+      <h3><Icon name="trophy" size={26} /> {count(records.length, 'newRecord')}</h3>
       {ids.map((id) => {
         const ex = exs.get(id);
         return ex && (
