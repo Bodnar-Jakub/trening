@@ -1,0 +1,6 @@
+// node tools/diff.mjs <przed> <po>: porównanie zrzutów piksel po pikselu.
+import { createRequire } from 'node:module'; import fs from 'node:fs';
+const {chromium}=createRequire(import.meta.url)('playwright');const [,,A,B]=process.argv;const b=await chromium.launch();const p=await b.newPage();let same=0;const bad=[];
+for(const f of fs.readdirSync(A)){const [x,y]=[A,B].map(d=>fs.existsSync(d+'/'+f)?fs.readFileSync(d+'/'+f):null);if(!y){bad.push(f+' missing');continue}if(x.equals(y)){same++;continue}
+const r=await p.evaluate(async([x,y])=>{const g=async s=>{const i=new Image();i.src='data:image/png;base64,'+s;await i.decode();const c=new OffscreenCanvas(i.width,i.height).getContext('2d');c.drawImage(i,0,0);return[i.width,i.height,c.getImageData(0,0,i.width,i.height).data]};const [a,b]=[await g(x),await g(y)];if(a[0]!==b[0]||a[1]!==b[1])return`size ${a[0]}x${a[1]} -> ${b[0]}x${b[1]}`;let n=0,mx=0,y0=1e9,y1=0;for(let i=0;i<a[2].length;i++){const d=Math.abs(a[2][i]-b[2][i]);if(d){n++;mx=Math.max(mx,d);const yy=Math.floor(i/4/a[0]);y0=Math.min(y0,yy);y1=Math.max(y1,yy)}}return n?`${n} channels, max ${mx}, rows ${y0}-${y1}`:''},[x.toString('base64'),y.toString('base64')]);r?bad.push(f+': '+r):same++}
+console.log('identical',same,'\n'+bad.join('\n'));await b.close()

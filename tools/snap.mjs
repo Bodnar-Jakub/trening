@@ -1,0 +1,32 @@
+// node tools/snap.mjs <dist> <out> <port>: 63 zrzuty wszystkich ekranów na stałym zegarze i sztucznych danych.
+import { createRequire } from 'node:module'; import fs from 'node:fs'; import { serve } from './serve.mjs';
+const {chromium}=createRequire(import.meta.url)('playwright');const [,,dist,S,port]=process.argv;const U=`http://localhost:${port}/`;
+serve(dist,+port);fs.mkdirSync(S,{recursive:true});
+const LOW=['leg-extension-machine','standing-leg-curls','back-extension-hyperextension','cable-crunch','hip-adduction-machine'],UP=['chest-fly-machine','kelso-shrug-machine','pull-up','incline-bench-press-smith-machine','bench-press-barbell','triceps-pushdown','lateral-raise-machine'];
+const D=864e5,now=+new Date('2026-12-23T18:00:00Z');let n=0;
+const items=(ids,k,ss)=>ids.map((exerciseId,j)=>({id:'i'+n++,exerciseId,notes:j?'':'Seat 4',...(ss&&j<2?{superset:'x'}:{}),sets:['warmup','normal','failure'].map(type=>({id:'s'+n++,type,kg:40+j*5+k,reps:9,rpe:8,done:true}))}));
+const ws=[1,2,5,7,9,12,14,16,21,33,50,70].map((d,i)=>{const start=now-d*D;return{id:'w'+i,name:i%2?'Upper A':'Lower A',start,end:start+(42+i)*6e4,notes:i?'':'Good day',gymId:i%3?'g1':'g2',planId:i%2?'pu':'pl',items:items(i%2?UP:LOW,24-2*i,true)}});
+ws.push({...ws[2],id:'wx',start:ws[2].start+3*36e5,end:ws[2].start+4*36e5,name:'Extra arms'});
+const act={...ws[1],id:'act',start:now-18e5,end:0,name:'Upper A',items:items(UP,30,true).map((i,j)=>({...i,sets:i.sets.map(s=>({...s,done:j===0,doneAt:j===0?now-9e4:undefined}))}))};
+const b=await chromium.launch();const errs=[];
+const run=async([name,set,w,h])=>{const c=await b.newContext({viewport:{width:w,height:h},reducedMotion:'reduce',serviceWorkers:'block',timezoneId:'Europe/Warsaw'});const p=await c.newPage();p.setDefaultTimeout(6000);p.on('pageerror',e=>errs.push(name+e.message));await p.clock.setFixedTime(now);
+await p.goto(U);await p.locator('.quick').waitFor();
+await p.evaluate(async a=>{const nm=(await indexedDB.databases())[0].name;const db=await new Promise(r=>{const q=indexedDB.open(nm);q.onsuccess=()=>r(q.result)});const t=db.transaction(['workouts','plans','gyms','kv'],'readwrite');for(const k of['workouts','plans','gyms'])a[k].forEach(w=>t.objectStore(k).put(w));t.objectStore('kv').put({key:'settings',value:a.set});if(a.act)t.objectStore('kv').put({key:'active',value:a.act});await new Promise(r=>t.oncomplete=r);db.close()},{workouts:ws,set,act,plans:[{id:'pu',name:'Upper A',folder:'',order:1,notes:'',items:items(UP,0,true)},{id:'pl',name:'Lower A',folder:'Legs',order:2,notes:'',items:items(LOW,0)}],gyms:['City Gym','North Gym','Riverside Fitness'].map((name,i)=>({id:'g'+(i+1),name,bar:20,plates:[20,10,5]}))});
+await p.reload();const snap=async k=>{await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(160);await p.screenshot({path:`${S}/${name}-${k}.png`,fullPage:true})};
+const btn=r=>p.getByRole('button',{name:r}).first();const esc=async()=>{await p.keyboard.press('Escape');await p.waitForTimeout(60)};
+const step=async(k,f)=>{try{await f();await snap(k)}catch(e){errs.push(`${name}-${k}: ${e.message.split('\n')[0]}`)}};
+for(const [k,x] of [['start',''],['history','history'],['progress','progress'],['exercises','exercises'],['settings','settings'],['import','import'],['session','history/w1'],['exercise','exercises/bench-press-barbell'],['plan','plan/pu'],['active','active']])await step(k,()=>p.goto(U+'#/'+x));
+await step('menu',()=>btn(/^(Options|Opcje)/).click());
+await step('warmup',async()=>{await esc();await p.getByRole('region',{name:/^(Bench Press \(Barbell|Wyciskanie sztangi leżąc)/}).getByRole('button',{name:/^(Options|Opcje)/}).click();await btn(/warm-up sets|rozgrzewkowe/).click()});
+await step('plates',async()=>{await esc();await p.getByRole('region',{name:/^(Bench Press \(Barbell|Wyciskanie sztangi leżąc)/}).getByRole('button',{name:/^(Options|Opcje)/}).click();await btn(/Plate calc|Kalkulator/).click()});
+await step('finish',async()=>{await esc();await btn(/^(Finish|Zakończ)$/).click()});
+await step('picker',async()=>{await esc();await btn(/^(Add exercise|Dodaj ćwiczenie)/).click()});
+await step('edit',async()=>{await esc();await p.goto(U+'#/history/w0');await btn(/^(Edit|Edytuj)/).click()});
+await step('exform',async()=>{await p.reload();await p.goto(U+'#/exercises/pull-up');await btn(/^(Exercise settings|Ustawienia ćwiczenia)/).click()});
+await step('custom',async()=>{await esc();await p.goto(U+'#/exercises');await btn(/^(Custom exercise|Własne)/).click()});
+await step('goal',async()=>{await esc();await p.goto(U+'#/');await btn(/^(Weekly goal|Cel tyg)/).click()});
+await step('planmenu',async()=>{await esc();await btn(/^(Plan options|Opcje planu)/).click()});
+await step('gym',async()=>{await esc();await p.goto(U+'#/settings');await btn(/^(North Gym)/).click()});
+await c.close()};
+await Promise.all([['dark',{color:'red',lastGymId:'g1'},393,852],['light',{color:'navy',theme:'light',lang:'pl',lastGymId:'g1'},393,852],['slim',{color:'forest',lastGymId:'g1'},320,640]].map(run));
+console.log('shots',fs.readdirSync(S).length,'problems',errs);await b.close();process.exit()
