@@ -4,11 +4,12 @@ import { begin, toPlanItems } from '../actions';
 import { db } from '../db';
 import { count, date, duration, fold, num, plural, setMark, setText, shortDate, time, word, weekday } from '../lib/format';
 import { setValid } from '../lib/history';
-import { newRecords, recordHistory, workoutSets, workoutVolume } from '../lib/stats';
+import { muscleSets, newRecords, recordHistory, workoutSets, workoutVolume } from '../lib/stats';
 import { go, useGuard } from '../router';
 import { useActive, useData } from '../store';
 import { uid, type Workout } from '../types';
 import { Items } from '../ui/Items';
+import { Body } from '../ui/Body';
 import { Figure, Figures } from '../ui/Figure';
 import { Empty, Field, Header, Icon, IconButton, Missing, NumField, Stats, TextArea } from '../ui/kit';
 import { GymFilter, GymPicker, Records } from './Workout';
@@ -39,6 +40,7 @@ export function HistoryScreen() {
   const shown = list.slice(0, limit);
   const records = useMemo(() => recordHistory(workouts, exs), [workouts, exs]);
   const inMonth = atGym.filter((w) => monthKey(w.start) === month);
+  const sets = useMemo(() => muscleSets(inMonth, exs), [workouts, exs, gym, month]);
   const byDay = new Map<number, Workout[]>();
   for (const w of inMonth) { const n = new Date(w.start).getDate(); byDay.set(n, [...(byDay.get(n) ?? []), w]); }
   const first = new Date(Math.floor(month / 12), month % 12, 1);
@@ -79,6 +81,7 @@ export function HistoryScreen() {
                 [`${num(inMonth.reduce((n, w) => n + workoutVolume(w, exs), 0) / 1000, 1)} t`, L('volume', 'objętość')],
               ]} />
             </div>
+            {workouts.length > 0 && <Body sets={sets} />}
           </section>
         )}
         <div className="bar-row">

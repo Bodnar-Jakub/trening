@@ -259,3 +259,11 @@ select:not(.rpe) { padding-right: 32px !important; text-overflow: ellipsis; back
 @keyframes slide { from { transform: translateX(var(--from)); opacity: 0; } }
 @keyframes grow { from { transform: scaleY(0); } }
 .names { font-size: .9375rem; color: var(--muted); }
+/* Postać w Historii: kolor partii zależy od liczby serii, taki sam w każdym zestawie kolorów. */
+.body { --l0: color-mix(in srgb, var(--text) 30%, var(--card)); --skin: color-mix(in srgb, var(--text) 13%, var(--card)); margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); text-align: center; } .body > svg { position: absolute; }
+.l0 { --level: var(--l0); } .l1 { --level: #3f86e8; } .l2 { --level: #23a867; } .l3 { --level: #f0932b; } .l4 { --level: #e5353d; }
+.sides { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; max-width: 440px; margin: 0 auto; } .sides svg { display: block; width: 100%; } .sides :is(.lines, .fibres, .edge) { fill: none; }
+.sides .skin { fill: var(--skin); stroke: var(--skin); stroke-width: .4; } .sides .hair { --hair: color-mix(in srgb, var(--text) 24%, var(--card)); fill: var(--hair); stroke: var(--hair); stroke-width: .4; } .lines { stroke: var(--card); stroke-width: .8; stroke-linecap: round; }
+.sides .flesh { fill: var(--level, var(--skin)); transition: fill .3s; } .fibres { stroke: #000; stroke-opacity: .2; stroke-width: .55; } .edge { stroke: var(--card); }
+.muscle { cursor: pointer; outline: none; } .muscle:is([aria-pressed='true'], :focus-visible) .edge { stroke: var(--text); stroke-width: 1.8; }
+.body p { margin: 10px 0 8px; min-height: 1.4em; } .levels { display: flex; justify-content: space-between; max-width: 440px; margin: 0 auto; font-size: .8125rem; color: var(--muted); } .levels i { display: inline-block; width: 12px; height: 12px; margin-right: 5px; border-radius: 4px; background: var(--level); vertical-align: -1px; }

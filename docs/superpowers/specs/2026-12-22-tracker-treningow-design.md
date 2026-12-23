@@ -146,4 +146,5 @@ Wygląd szczegółowy, nazwy w kodzie, skład listy ćwiczeń i struktura tabel,
 
 - **Trening:** karta tygodnia (dni z treningiem, cel do zmiany, passa tygodni), pusty trening i powtórka ostatniego, karty planów z rysunkami ćwiczeń, typowym czasem i rozwijaną listą z ostatnim wynikiem. „Teraz kolej na” wskazuje plan po ostatnio wykonanym w tym samym folderze.
 - **Historia:** kalendarz (przesuwanie palcem, złota kropka = rekord, liczba = kilka treningów jednego dnia) z podsumowaniem miesiąca, szukanie w całej historii, powtórzenie treningu prosto z listy. Lista zaczyna się od miesiąca pokazanego w kalendarzu.
+- **Postać w Historii:** pod podsumowaniem miesiąca sylwetka z przodu i z tyłu (`src/body.ts`). Kolor partii zależy od serii roboczych w pokazanym miesiącu, z wybranej siłowni: 0 szary, 1–9 niebieski, 10–19 zielony, 20–39 pomarańczowy, od 40 czerwony. Progi są niskie, bo użytkownik trenuje często, ale z małą objętością. Partia pomocnicza liczy się za pół serii. Dotknięcie mięśnia pokazuje nazwę i liczbę serii.
 - Animacje są krótkie i wyłączają się przy systemowym ograniczeniu ruchu.

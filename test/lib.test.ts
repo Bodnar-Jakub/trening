@@ -4,9 +4,10 @@ import { addWeeks, e1rm, parseNum, plates, setVolume, warmup, weekStart } from '
 import { num, plain, plural, setMark } from '../src/lib/format';
 import { setLang } from '../src/lib/i18n';
 import { lastSetAt, planDiffers, prefillItem, prevSets, setValid } from '../src/lib/history';
-import { bestRecords, exerciseSeries, freshRecords, muscleSets, newRecords, nextPlan, recordHistory, usualTime, weekly, weekStreak } from '../src/lib/stats';
+import { bestRecords, exerciseSeries, freshRecords, muscleLevel, muscleSets, newRecords, nextPlan, recordHistory, usualTime, weekly, weekStreak } from '../src/lib/stats';
+import { BODY } from '../src/body';
 import { mergeExercises } from '../src/store';
-import { MUSCLES, DEFAULT_PLATES, DEFAULT_SETTINGS, type Exercise, type Item, type Plan, type SetRow, type Workout } from '../src/types';
+import { MUSCLES, DEFAULT_PLATES, DEFAULT_SETTINGS, type Exercise, type Item, type Muscle, type Plan, type SetRow, type Workout } from '../src/types';
 
 const ex = (en: string) => CATALOG.find((e) => e.en === en)!;
 const map = new Map<string, Exercise>(CATALOG.map((e) => [e.id, e]));
@@ -148,8 +149,15 @@ describe('statystyki', () => {
     expect(r[0].volume).toBe(1640);
   });
   test('serie na partię: pomocnicza za pół, tylko w ciężkich', () => {
-    const r = muscleSets([a], map, weekStart(day(8)));
+    const r = muscleSets([a], map);
     expect(r).toEqual({ quads: 1, chest: 1, triceps: 0.5, frontDelts: 0.5 });
+  });
+  test('kolor postaci zależy od liczby serii', () => {
+    expect([0, 0.5, 9.5, 10, 19.5, 20, 39.5, 40, 200].map(muscleLevel)).toEqual([0, 1, 1, 2, 2, 3, 3, 4, 4]);
+  });
+  test('każda partia jest narysowana na postaci', () => {
+    const drawn = new Set([...BODY.front.muscles, ...BODY.back.muscles].map(([m]) => m));
+    expect(Object.keys(MUSCLES).filter((m) => !drawn.has(m as Muscle))).toEqual([]);
   });
 });
 

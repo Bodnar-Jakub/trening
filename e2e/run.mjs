@@ -377,7 +377,13 @@ const tests = {
     // Dwa treningi jednego dnia: dzień w kalendarzu filtruje listę.
     await p.locator('.cal-grid').getByRole('button', { name: /2 treningi$/ }).click();
     assert.equal(await p.locator('.session').count(), 2);
+    // Postać: dotknięty mięsień podaje serie w pokazanym miesiącu.
+    const chest = p.locator('.sides').getByRole('button', { name: /^Klatka piersiowa/ });
+    await chest.locator('.flesh').first().click();
+    assert.match(await p.locator('.body p').innerText(), /^Klatka piersiowa: [1-9]\d* seri/);
+    assert.doesNotMatch(await chest.getAttribute('class'), /l0/);
     await p.getByRole('button', { name: 'Poprzedni miesiąc' }).click();
+    await p.getByText('Klatka piersiowa: 0 serii').waitFor();
     await p.getByText('W tym okresie nic nie zapisano.').waitFor();
     await p.getByRole('button', { name: 'Wróć do dziś' }).click();
     await p.locator('.session').nth(1).waitFor();

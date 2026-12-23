@@ -36,14 +36,14 @@ export function ProgressScreen() {
     [workouts, exs, gym, range],
   );
   const muscles = useMemo(() => {
-    const cur = muscleSets(workouts, exs, week);
     // Średnia z pełnych tygodni zakresu, bez bieżącego.
     const past: number[] = [];
     for (let w = weekStart(from); w < thisWeek; w = addWeeks(w, 1)) past.push(w);
     const sum: Partial<Record<Muscle, number>> = {};
     const inWeek = new Map<number, typeof workouts>();
     for (const w of workouts) { const k = weekStart(w.start); inWeek.set(k, [...(inWeek.get(k) ?? []), w]); }
-    for (const w of past) for (const [m, n] of Object.entries(muscleSets(inWeek.get(w) ?? [], exs, w)) as [Muscle, number][]) sum[m] = (sum[m] ?? 0) + n;
+    const cur = muscleSets(inWeek.get(week) ?? [], exs);
+    for (const w of past) for (const [m, n] of Object.entries(muscleSets(inWeek.get(w) ?? [], exs)) as [Muscle, number][]) sum[m] = (sum[m] ?? 0) + n;
     return (Object.keys(MUSCLES) as Muscle[])
       .map((m) => ({ m, n: cur[m] ?? 0, avg: past.length ? (sum[m] ?? 0) / past.length : 0 }))
       .filter((r) => r.n || r.avg >= 0.05);

@@ -149,10 +149,15 @@ export function weekly(workouts: Workout[], exs: ExMap, from: number, to: number
   return out;
 }
 
-export function muscleSets(workouts: Workout[], exs: ExMap, week: number) {
+/** Od ilu serii w miesiącu zaczyna się kolejny kolor postaci. Niskie, bo treningi są częste, ale mało objętościowe. */
+export const MUSCLE_LEVELS = [1, 10, 20, 40];
+/** Numer koloru; pół serii z partii pomocniczej to już pierwszy kolor. */
+export const muscleLevel = (sets: number) => (sets > 0 ? Math.max(1, MUSCLE_LEVELS.filter((from) => sets >= from).length) : 0);
+
+/** Serie robocze na partię w podanych treningach; pomocnicza za pół. */
+export function muscleSets(workouts: Workout[], exs: ExMap) {
   const out: Partial<Record<Muscle, number>> = {};
   for (const w of workouts) {
-    if (weekStart(w.start) !== week) continue;
     for (const i of w.items) {
       const ex = exs.get(i.exerciseId);
       if (!ex) continue;
