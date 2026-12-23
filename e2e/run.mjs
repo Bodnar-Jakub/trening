@@ -144,6 +144,9 @@ const tests = {
     await reward.getByText('Nowy rekord!').waitFor();
     assert.equal(await p.getByRole('img', { name: 'Nowy rekord' }).count(), 2, 'puchar przy każdej rekordowej serii');
     await p.locator('.stats .gold').getByText('3').waitFor();
+    await card(p, BENCH).getByLabel('Seria 1, RPE').selectOption('8.5');
+    const room = await card(p, BENCH).getByLabel('Seria 1, RPE').evaluate((e) => { const c = getComputedStyle(e); return c.backgroundImage === 'none' && e.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) >= 26; });
+    assert.ok(room, 'wartość RPE jest widoczna');
     await card(p, BENCH).getByLabel('Zatwierdź serię 3').click();
     await p.waitForFunction(() => document.querySelectorAll('.medal').length === 1);
     await card(p, BENCH).getByLabel('Zatwierdź serię 3').click();
